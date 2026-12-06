@@ -11,6 +11,8 @@
                     <li><a href="{% url 'core:gestion_categorias' %}">Categorías</a></li>
                 {% elif "cliente" in ruta and ruta != "gestion_clientes" %}
                     <li><a href="{% url 'core:gestion_clientes' %}">Clientes</a></li>
+                {% elif ruta == "otra_tienda" or "traspaso" in ruta and ruta != "traspasos" %}
+                    <li><a href="{% url 'core:traspasos' %}">Traspasos</a></li>
                 {% elif "usuario" in ruta and ruta != "gestion_usuarios" %}
                     <li><a href="{% url 'core:gestion_usuarios' %}">Usuarios</a></li>
                 {% elif "venta" in ruta or "detalle" in ruta %}

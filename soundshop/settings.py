@@ -1,6 +1,7 @@
-"""Evaluación 3: tienda, sesiones de Django y MySQL local."""
+"""Evaluación 4: tienda, sesiones de Django, MySQL local y API REST con JWT."""
 import os
 import secrets
+from datetime import timedelta
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -8,7 +9,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # capaz de fabricar sesiones de administrador en un proyecto descargado.
 SECRET_KEY = os.environ.get("SOUNDSHOP_SECRET_KEY", secrets.token_urlsafe(48))
 DEBUG = True
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"] + [
+    host.strip() for host in os.environ.get("SOUNDSHOP_HOSTS", "").split(",") if host.strip()
+]
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -16,9 +19,14 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "corsheaders",
+    "rest_framework",
     "core.apps.CoreConfig",
+    "api_v0",
+    "api_v1",
 ]
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -81,3 +89,34 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+    "DEFAULT_RENDERER_CLASSES": [
+        "rest_framework.renderers.JSONRenderer",
+    ],
+    "DEFAULT_PARSER_CLASSES": [
+        "rest_framework.parsers.JSONParser",
+    ],
+    "EXCEPTION_HANDLER": "api_v0.errores.manejar_error",
+}
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(hours=8),
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "UPDATE_LAST_LOGIN": True,
+}
+CORS_ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+SUCURSAL_NOMBRE = os.environ.get("SOUNDSHOP_SUCURSAL_NOMBRE", "SoundShop CL")
+SUCURSAL_EXTERNA = {
+    "NOMBRE": os.environ.get("SUCURSAL_EXTERNA_NOMBRE", "Tienda A"),
+    "URL": os.environ.get("SUCURSAL_EXTERNA_URL", "http://127.0.0.1:8000/api/v1").rstrip("/"),
+    "USUARIO": os.environ.get("SUCURSAL_EXTERNA_USUARIO", ""),
+    "CLAVE": os.environ.get("SUCURSAL_EXTERNA_CLAVE", ""),
+}

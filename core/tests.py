@@ -137,7 +137,7 @@ class Evaluacion3Tests(TestCase):
     def test_mysql_y_tablas_heredadas(self):
         self.assertEqual(connection.vendor, "mysql")
         tablas = connection.introspection.table_names()
-        self.assertEqual(len([t for t in tablas if t.startswith("core_")]), 10)
+        self.assertEqual(len([t for t in tablas if t.startswith("core_")]), 11)
         self.assertIn("auth_user", tablas)
 
     def test_todas_las_rutas_de_gestion_exigen_sesion(self):
@@ -781,8 +781,8 @@ class Evaluacion3Tests(TestCase):
     def test_permisos_nativos_de_cada_grupo(self):
         administrador = Group.objects.get(name="Administrador")
         operador = Group.objects.get(name="Operador")
-        self.assertEqual(administrador.permissions.count(), 24)
-        self.assertEqual(operador.permissions.count(), 11)
+        self.assertEqual(administrador.permissions.count(), 28)
+        self.assertEqual(operador.permissions.count(), 12)
         self.assertTrue(self.operador.has_perm("core.view_producto"))
         self.assertTrue(self.operador.has_perm("core.add_cliente"))
         self.assertTrue(self.operador.has_perm("core.change_boleta"))
@@ -791,7 +791,7 @@ class Evaluacion3Tests(TestCase):
         self.assertFalse(self.operador.has_perm("auth.view_user"))
         operador.permissions.clear()
         call_command("configurar_grupos", stdout=StringIO())
-        self.assertEqual(operador.permissions.count(), 11)
+        self.assertEqual(operador.permissions.count(), 12)
 
     def test_permiso_nativo_bloquea_aunque_pertenezca_al_grupo(self):
         cuenta = User.objects.create_user("admin_permisos", password="Cedro!Sonido9f2026")

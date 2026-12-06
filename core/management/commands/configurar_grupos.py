@@ -4,12 +4,13 @@ from django.db.models import Q
 
 
 class Command(BaseCommand):
-    help = "Crea los perfiles Administrador y Operador del panel propio."
+    help = "Crea los perfiles Administrador, Operador y Sucursal externa."
 
     def handle(self, *args, **options):
         administrador, _ = Group.objects.get_or_create(name="Administrador")
         operador, _ = Group.objects.get_or_create(name="Operador")
-        modelos = ["producto", "categoria", "cliente", "boleta", "detalleboleta"]
+        sucursal_externa, _ = Group.objects.get_or_create(name="Sucursal externa")
+        modelos = ["producto", "categoria", "cliente", "boleta", "detalleboleta", "solicitudtraspaso"]
         administrador.permissions.set(
             Permission.objects.filter(
                 Q(content_type__app_label="core", content_type__model__in=modelos)
@@ -24,6 +25,7 @@ class Command(BaseCommand):
                 content_type__app_label="core", codename__in=permisos_operador
             )
         )
+        sucursal_externa.permissions.clear()
         for usuario in User.objects.filter(is_active=True):
             if usuario.is_superuser:
                 usuario.groups.add(administrador)
@@ -31,6 +33,6 @@ class Command(BaseCommand):
                 usuario.groups.add(operador)
         self.stdout.write(
             self.style.SUCCESS(
-                "Grupos y permisos de Administrador y Operador preparados. Las contraseñas se conservaron."
+                "Grupos y permisos de Administrador, Operador y Sucursal externa preparados. Las contraseñas se conservaron."
             )
         )

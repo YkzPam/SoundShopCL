@@ -1,5 +1,6 @@
 from datetime import date
 
+from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Sum
@@ -169,3 +170,39 @@ class DetalleCompra(models.Model):
 
     def __str__(self):
         return f"{self.compra} / {self.producto}"
+
+
+class SolicitudTraspaso(models.Model):
+    TIPOS = [
+        ("recibida", "Recibida de otra tienda"),
+        ("enviada", "Enviada a otra tienda"),
+    ]
+    ESTADOS = [
+        ("pendiente", "Pendiente"),
+        ("despachada", "Despachada"),
+        ("rechazada", "Rechazada"),
+        ("recibida", "Recibida"),
+    ]
+
+    tipo = models.CharField(max_length=10, choices=TIPOS)
+    sucursal = models.CharField(max_length=120)
+    producto = models.ForeignKey(Producto, on_delete=models.PROTECT)
+    codigo = models.CharField(max_length=50)
+    nombre_producto = models.CharField(max_length=150)
+    cantidad = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    estado = models.CharField(max_length=12, choices=ESTADOS, default="pendiente")
+    observacion = models.CharField(max_length=255, blank=True)
+    id_externo = models.PositiveIntegerField(null=True, blank=True)
+    cuenta = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    fecha = models.DateTimeField(auto_now_add=True)
+    actualizada = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-fecha"]
+        verbose_name = "solicitud de traspaso"
+        verbose_name_plural = "solicitudes de traspaso"
+
+    def __str__(self):
+        return f"Traspaso {self.pk} ({self.get_tipo_display()})"

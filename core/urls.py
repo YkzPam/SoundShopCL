@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, reportes
+from . import views, reportes, traspasos
 
 app_name = "core"
 urlpatterns = [
@@ -95,4 +95,27 @@ urlpatterns = [
     ),
     # Reportes ORM
     path("gestion/reportes/", reportes.reportes, name="reportes"),
+    path("gestion/traspasos/", traspasos.traspasos, name="traspasos"),
+    path("gestion/traspasos/otra-tienda/", traspasos.otra_tienda, name="otra_tienda"),
+    path("gestion/traspasos/solicitar/", traspasos.traspaso_solicitar, name="traspaso_solicitar"),
+    path(
+        "gestion/traspasos/<int:solicitud_id>/actualizar/",
+        traspasos.traspaso_actualizar,
+        name="traspaso_actualizar",
+    ),
+    path(
+        "gestion/traspasos/<int:solicitud_id>/recibir/",
+        traspasos.traspaso_recibir,
+        name="traspaso_recibir",
+    ),
+    path(
+        "gestion/traspasos/<int:solicitud_id>/despachar/",
+        traspasos.traspaso_despachar,
+        name="traspaso_despachar",
+    ),
+    path(
+        "gestion/traspasos/<int:solicitud_id>/rechazar/",
+        traspasos.traspaso_rechazar,
+        name="traspaso_rechazar",
+    ),
 ]

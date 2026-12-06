@@ -1,0 +1,62 @@
+{% extends "core/e3/base_gestion.html" %}
+{% block gestion %}
+    <div class="cabecera">
+        <p class="eyebrow">POST /api/v1/solicitudes-traspaso/</p>
+        <h1>{{ titulo }}</h1>
+        <p>{{ sucursal_externa }} tiene {{ externo.stock }} unidad{{ externo.stock|pluralize:"es" }} de <strong>{{ externo.nombre }}</strong> ({{ codigo }}).</p>
+    </div>
+    <form method="post" class="form-panel gestion-formulario">
+        {% csrf_token %}
+        <input type="hidden" name="codigo" value="{{ codigo }}">
+        <fieldset>
+            <legend>Datos de la solicitud</legend>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="producto">Producto de SoundShop que recibe las unidades</label>
+                    <select class="form-select"
+                            id="producto"
+                            name="producto"
+                            required{% if errores.producto %}
+                            aria-invalid="true"
+                            aria-describedby="error-producto"{% endif %}>
+                        <option value="">Selecciona un producto</option>
+                        {% for p in productos %}
+                            <option value="{{ p.pk }}"
+                                    {% if datos.producto %}{% if datos.producto == p.pk|stringformat:"s" %}selected{% endif %}{% elif sugerido and sugerido.pk == p.pk %}selected{% endif %}>
+                                {{ p.nombre }} · {{ p.codigo }} · stock {{ p.stock }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% include "core/e3/error_campo.html" with mensajes=errores.producto campo="producto" %}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="cantidad">Cantidad</label>
+                    <input class="form-control"
+                           type="number"
+                           id="cantidad"
+                           name="cantidad"
+                           min="1"
+                           max="{{ externo.stock }}"
+                           value="{{ datos.cantidad|default:'1' }}"
+                           required{% if errores.cantidad %}
+                           aria-invalid="true"
+                           aria-describedby="error-cantidad"{% endif %}>
+                    {% include "core/e3/error_campo.html" with mensajes=errores.cantidad campo="cantidad" %}
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="observacion">Observación</label>
+                    <input class="form-control"
+                           id="observacion"
+                           name="observacion"
+                           maxlength="255"
+                           value="{{ datos.observacion|default:'' }}"
+                           placeholder="Ejemplo: reposición por stock bajo">
+                </div>
+            </div>
+        </fieldset>
+        <div class="gestion-form-acciones">
+            <button class="btn btn-primary" type="submit">{% include "core/e3/icono.html" with nombre="traspasos" %}Enviar solicitud</button>
+            <a class="btn btn-outline-primary" href="{% url 'core:otra_tienda' %}">Cancelar</a>
+        </div>
+    </form>
+{% endblock %}

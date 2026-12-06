@@ -1,0 +1,126 @@
+{% extends "core/e3/base_gestion.html" %}
+{% block gestion %}
+    <header class="gestion-cabecera-listado">
+        <div class="cabecera">
+            <p class="eyebrow">Integración entre tiendas</p>
+            <h1>Traspasos</h1>
+            <p>Solicitudes de productos intercambiadas con {{ sucursal_externa }} mediante la API REST /api/v1/.</p>
+        </div>
+        <a class="btn btn-primary" href="{% url 'core:otra_tienda' %}">Consultar stock de {{ sucursal_externa }}</a>
+    </header>
+
+    <h2 class="h4 mt-4">Solicitudes recibidas</h2>
+    <p>Pedidos que otra tienda registró en SoundShop. Al despachar se descuenta el stock local.</p>
+    <div class="table-responsive{% if not recibidas %} gestion-listado-vacio{% endif %}">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>N.°</th>
+                    <th>Tienda</th>
+                    <th>Producto</th>
+                    <th>Cantidad</th>
+                    <th>Stock local</th>
+                    <th>Estado</th>
+                    <th>Fecha</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in recibidas %}
+                    <tr>
+                        <td>{{ s.pk }}</td>
+                        <td>{{ s.sucursal }}</td>
+                        <td>{{ s.nombre_producto }}<small class="d-block">{{ s.codigo }}</small></td>
+                        <td class="gestion-numero">{{ s.cantidad }}</td>
+                        <td class="gestion-numero">{{ s.producto.stock }}</td>
+                        <td><span class="gestion-estado {% if s.estado == 'rechazada' %}estado-inactivo{% elif s.estado == 'pendiente' %}estado-bajo{% endif %}">{{ s.get_estado_display }}</span>{% if s.observacion %}<small class="d-block">{{ s.observacion }}</small>{% endif %}</td>
+                        <td class="text-nowrap">{{ s.fecha|date:"d-m-Y H:i" }}</td>
+                        <td>
+                            {% if s.estado == 'pendiente' and es_administrador and perms.core.change_solicitudtraspaso %}
+                                <form method="post" action="{% url 'core:traspaso_despachar' s.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button class="accion-crud">{% include "core/e3/icono.html" with nombre="guardar" %}Despachar</button>
+                                </form>
+                                <form method="post" action="{% url 'core:traspaso_rechazar' s.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button class="accion-crud accion-peligro">{% include "core/e3/icono.html" with nombre="desactivar" %}Rechazar</button>
+                                </form>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8">
+                            <div class="gestion-vacio gestion-vacio-listado">
+                                <span aria-hidden="true">○</span>
+                                <h2>No hay solicitudes recibidas</h2>
+                                <p>Aparecerán cuando otra tienda use POST /api/v1/solicitudes-traspaso/.</p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="h4 mt-4">Solicitudes enviadas a {{ sucursal_externa }}</h2>
+    <p>Pedidos que SoundShop registró en la otra tienda. Al recibir se suma el stock local.</p>
+    <div class="table-responsive{% if not enviadas %} gestion-listado-vacio{% endif %}">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>N.° externo</th>
+                    <th>Producto solicitado</th>
+                    <th>Producto local</th>
+                    <th>Cantidad</th>
+                    <th>Estado</th>
+                    <th>Actualizada</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in enviadas %}
+                    <tr>
+                        <td>{{ s.id_externo }}</td>
+                        <td>{{ s.nombre_producto }}<small class="d-block">{{ s.codigo }}</small></td>
+                        <td>{{ s.producto.nombre }}<small class="d-block">Stock {{ s.producto.stock }}</small></td>
+                        <td class="gestion-numero">{{ s.cantidad }}</td>
+                        <td><span class="gestion-estado {% if s.estado == 'rechazada' %}estado-inactivo{% elif s.estado == 'pendiente' %}estado-bajo{% endif %}">{{ s.get_estado_display }}</span>{% if s.observacion %}<small class="d-block">{{ s.observacion }}</small>{% endif %}</td>
+                        <td class="text-nowrap">{{ s.actualizada|date:"d-m-Y H:i" }}</td>
+                        <td>
+                            {% if es_administrador and perms.core.change_solicitudtraspaso %}
+                                {% if s.estado == 'pendiente' or s.estado == 'despachada' %}
+                                    <form method="post" action="{% url 'core:traspaso_actualizar' s.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button class="accion-crud accion-consultar">{% include "core/e3/icono.html" with nombre="ver" %}Consultar estado</button>
+                                    </form>
+                                {% endif %}
+                                {% if s.estado == 'despachada' %}
+                                    <form method="post" action="{% url 'core:traspaso_recibir' s.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button class="accion-crud">{% include "core/e3/icono.html" with nombre="guardar" %}Confirmar recepción</button>
+                                    </form>
+                                {% endif %}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="gestion-vacio gestion-vacio-listado">
+                                <span aria-hidden="true">○</span>
+                                <h2>Todavía no se han enviado solicitudes</h2>
+                                <p>Consulta el stock de {{ sucursal_externa }} y solicita un producto.</p>
+                                <a class="btn btn-outline-primary" href="{% url 'core:otra_tienda' %}">Consultar stock</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "core/e3/base_gestion.html" %}
+{% block gestion %}
+    <header class="gestion-cabecera-listado">
+        <div class="cabecera">
+            <p class="eyebrow">Consulta a GET /api/v1/productos/disponibilidad/</p>
+            <h1>Stock de {{ sucursal_externa }}</h1>
+            <p>Productos y existencias que entrega en este momento la API de la otra tienda.</p>
+            {% if not error %}
+                <span class="gestion-conteo">{{ productos|length }} producto{{ productos|length|pluralize }}</span>
+            {% endif %}
+        </div>
+        <a class="btn btn-outline-primary" href="{% url 'core:traspasos' %}">Volver a traspasos</a>
+    </header>
+    <form method="get" class="d-flex flex-wrap gap-2 mb-3 gestion-buscador">
+        <label class="visually-hidden" for="q">Buscar por nombre o código</label>
+        <input class="form-control"
+               id="q"
+               name="q"
+               value="{{ busqueda }}"
+               placeholder="Buscar por nombre o código">
+        <button class="btn btn-outline-primary">Buscar</button>
+        {% if busqueda %}
+            <a class="btn btn-outline-primary" href="{% url 'core:otra_tienda' %}">Limpiar búsqueda</a>
+        {% endif %}
+    </form>
+    {% if error %}
+        <div class="alert alert-danger" role="alert">{{ error }}</div>
+    {% else %}
+        <div class="table-responsive{% if not productos %} gestion-listado-vacio{% endif %}">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Producto</th>
+                        <th>Marca</th>
+                        <th>Precio</th>
+                        <th>Stock</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in productos %}
+                        <tr>
+                            <td>{{ p.codigo }}</td>
+                            <td>{{ p.nombre }}{% if p.existe_local %}<small class="d-block">También en SoundShop</small>{% endif %}</td>
+                            <td>{{ p.marca|default:"—" }}</td>
+                            <td class="gestion-numero">${{ p.precio }}</td>
+                            <td class="gestion-numero"><span class="gestion-estado {% if not p.stock %}estado-agotado{% elif p.stock < 5 %}estado-bajo{% endif %}">{{ p.stock }}</span></td>
+                            <td>
+                                {% if p.stock and es_administrador and perms.core.add_solicitudtraspaso %}
+                                    <a class="accion-crud" href="{% url 'core:traspaso_solicitar' %}?codigo={{ p.codigo|urlencode }}">{% include "core/e3/icono.html" with nombre="traspasos" %}Solicitar</a>
+                                {% elif not p.stock %}
+                                    Sin stock
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6">
+                                <div class="gestion-vacio gestion-vacio-listado">
+                                    <span aria-hidden="true">○</span>
+                                    <h2>La otra tienda no informó productos{% if busqueda %} para esta búsqueda{% endif %}</h2>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

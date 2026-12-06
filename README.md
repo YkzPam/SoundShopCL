@@ -1,5 +1,7 @@
 # SoundShop CL — Tienda musical
 
+> **Evaluación 4.** SoundShop CL es el **Sistema B** de la integración entre tiendas. Agrega una API interna `/api/v0/` con JWT consumida por una aplicación React (`frontend/`) y una API de integración `/api/v1/` con la que intercambia stock y solicitudes de traspaso con la tienda del compañero (Sistema A). La instalación y la demostración están en la [sección 6](#6-evaluación-4-api-restful-jwt-react-e-integración).
+
 La Evaluación 3 continúa la misma tienda de E2. Conserva el catálogo, las imágenes, los estilos, los diez modelos y el historial de migraciones, y utiliza **MySQL local** como base de datos, según la guía de E3. Esta etapa agrega un panel propio con autenticación de Django, gestión de productos, categorías, clientes, ventas y usuarios, y veinte consultas ORM del caso Tienda. Los formularios están escritos en HTML y se procesan en las vistas con `request.POST`, sin `forms.py` ni Django Admin.
 
 ## 1. Preparación del entorno y de MySQL
@@ -74,7 +76,7 @@ El [diagrama de E3](docs/evaluacion-3/diagrama-base-datos.png) representa las di
 
 Los otros modelos heredados —marcas, proveedores, sucursales y compras a proveedores— se conservan como parte del proyecto anterior. El CRUD de E3 se concentra en las entidades del caso Tienda. Un producto, categoría o cliente utilizado en otros registros tiene protección de borrado; al eliminar una venta se eliminan sus detalles y se mantienen los productos y el cliente.
 
-El carrito público conserva el recorrido anterior: su confirmación vacía la selección y no realiza cobros ni crea ventas. Las ventas persistentes de esta etapa se registran en el panel. No se agregan pagos reales, API ni JWT.
+El carrito público conserva el recorrido anterior: su confirmación vacía la selección y no realiza cobros ni crea ventas. Las ventas persistentes de esta etapa se registran en el panel. E3 no agrega pagos reales, API ni JWT; la API REST con JWT se incorpora en E4 (sección 6).
 
 ## 4. Reportes comerciales y archivos de esta etapa
 
@@ -122,3 +124,117 @@ Las pruebas crean y eliminan la base temporal `test_soundshop` y no modifican lo
 La rama `evaluacion-3` continúa el trabajo de `evaluacion-2`. La primera entrega se conserva en `evaluacion1` y la segunda en `evaluacion-2`; sus archivos e historiales no se sustituyen. Los materiales de `docs/evaluacion-2/`, los diagramas de flujo y los mockups anteriores permanecen como antecedentes de esas etapas. E2 utilizó SQLite y Django Admin como lo pedía esa etapa; desde E3 la base es MySQL y la instalación vigente es la descrita aquí.
 
 La entrega de E3 se debe identificar con la rama y el hash del commit que efectivamente esté publicado en GitHub. Descargar o ejecutar el proyecto local no equivale a publicarlo ni a enviarlo a la plataforma.
+
+## 6. Evaluación 4: API RESTful, JWT, React e integración
+
+SoundShop CL corresponde al sistema **Sucursal** del caso y cumple el papel de **Sistema B**. La integración se realiza con otra tienda (Sistema A) mediante los servicios «Sucursal ↔ Otra Sucursal»: consulta de disponibilidad, solicitudes de traspaso y seguimiento de su estado. Ambas tiendas publican el mismo contrato, por lo que cada una es proveedora y cliente a la vez. El contrato para acordar con el compañero está en [docs/evaluacion-4/contrato-api-v1.md](docs/evaluacion-4/contrato-api-v1.md) y la documentación de endpoints y pruebas en [docs/evaluacion-4/E4_Documentacion_API_SoundShop.xlsx](docs/evaluacion-4/E4_Documentacion_API_SoundShop.xlsx).
+
+### 6.1 Instalación del backend
+
+Con `venv` activo, MySQL configurado como en la sección 1 y en la carpeta de `manage.py` (CMD):
+
+```bat
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py cargar_catalogo
+python manage.py configurar_grupos
+python manage.py createsuperuser
+python manage.py crear_cuenta_integracion tienda_a --nombre "Tienda A"
+```
+
+`requirements.txt` incluye `mysqlclient` y agrega Django REST Framework, `djangorestframework-simplejwt`, `django-cors-headers` y `requests`. `configurar_grupos` crea además el grupo **Sucursal externa**. `crear_cuenta_integracion` pide una clave (no se muestra) y crea la cuenta que usará la otra tienda para pedir su JWT; esa cuenta solo puede usar `/api/v1/` y no entra al panel ni al CRUD interno. El usuario y la clave se entregan al compañero por un medio privado.
+
+### 6.2 Conexión con la tienda del compañero
+
+Los datos de la otra tienda se configuran con variables de entorno antes de iniciar el servidor (CMD). Las IP son ejemplos: se usan las de cada computador en la misma red.
+
+```bat
+set SUCURSAL_EXTERNA_NOMBRE=Tienda A
+set SUCURSAL_EXTERNA_URL=http://192.168.1.20:8000/api/v1
+set SUCURSAL_EXTERNA_USUARIO=soundshop
+set SUCURSAL_EXTERNA_CLAVE=clave-que-entregó-el-compañero
+set SOUNDSHOP_HOSTS=192.168.1.10
+python manage.py runserver 0.0.0.0:8001
+```
+
+| Variable | Uso |
+| --- | --- |
+| `SUCURSAL_EXTERNA_URL` | URL base de la API v1 de la otra tienda (sin `/` final). |
+| `SUCURSAL_EXTERNA_USUARIO` y `SUCURSAL_EXTERNA_CLAVE` | Cuenta que el compañero creó en su sistema para SoundShop. |
+| `SUCURSAL_EXTERNA_NOMBRE` | Nombre que muestra el panel. |
+| `SOUNDSHOP_HOSTS` | IP propia para que el otro computador pueda llamar a este servidor (`ALLOWED_HOSTS`). |
+| `SOUNDSHOP_SUCURSAL_NOMBRE` | Nombre propio en las respuestas JSON (por defecto `SoundShop CL`). |
+
+Si Windows pregunta por el firewall al iniciar `runserver 0.0.0.0:8001`, se permite el acceso en redes privadas. Para probar en un solo computador se usa `http://127.0.0.1:8000/api/v1`.
+
+### 6.3 Frontend React (`/api/v0/`)
+
+En otra terminal:
+
+```bat
+cd frontend
+npm install
+copy .env.example .env
+npm run dev
+```
+
+La aplicación abre en <http://localhost:5173> y usa `VITE_API_URL` (por defecto `http://127.0.0.1:8001/api/v0`). Se inicia sesión con una cuenta del panel: el Administrador puede listar, consultar, crear, editar (PUT), ajustar stock (PATCH) y eliminar; el Operador solo consulta y React oculta las acciones que el backend rechazaría con 403. Los tokens se guardan en `sessionStorage`; si el access vence, el servicio lo renueva con el refresh y, si no puede, vuelve al inicio de sesión con un aviso.
+
+### 6.4 Endpoints
+
+API interna (React ↔ Django), todos con `Authorization: Bearer <access>` salvo el login y el refresh:
+
+| Método | Endpoint | Respuesta |
+| --- | --- | --- |
+| POST | `/api/v0/auth/login/` | 200 `{"access","refresh"}` · 401 |
+| POST | `/api/v0/auth/refresh/` | 200 `{"access"}` · 401 |
+| GET | `/api/v0/auth/me/` | 200 usuario, perfil y permisos |
+| GET · POST | `/api/v0/productos/` | 200 lista (`?q=`, `?categoria=`) · 201 · 400 · 403 |
+| GET · PUT · PATCH · DELETE | `/api/v0/productos/<id>/` | 200 · 204 · 400 · 403 · 404 · 409 |
+| GET | `/api/v0/categorias/`, `/api/v0/marcas/`, `/api/v0/proveedores/` | 200 opciones del formulario |
+
+API de integración, publicada por SoundShop y consumida desde la otra tienda (y la misma ruta en sentido inverso):
+
+| Método | Endpoint | Propósito | Códigos |
+| --- | --- | --- | --- |
+| POST | `/api/v1/auth/token/` | JWT de la cuenta de integración | 200 · 401 |
+| GET | `/api/v1/productos/disponibilidad/` | Stock disponible (`?codigo=` o `?q=`) | 200 · 401 · 403 · 404 |
+| POST | `/api/v1/solicitudes-traspaso/` | Registrar una solicitud de productos | 201 · 400 · 404 · 409 |
+| GET | `/api/v1/solicitudes-traspaso/<id>/` | Consultar el estado de la solicitud | 200 · 404 |
+
+### 6.5 Flujo de integración en el panel
+
+**Gestión › Traspasos** reúne las dos direcciones:
+
+1. **SoundShop como cliente.** «Consultar stock de Tienda A» llama a `GET /productos/disponibilidad/` de la otra tienda. «Solicitar» llama a `POST /solicitudes-traspaso/` y guarda la solicitud enviada con el número externo. «Consultar estado» llama a `GET /solicitudes-traspaso/<id>/`; cuando la otra tienda la despacha, «Confirmar recepción» suma las unidades al stock local una sola vez.
+2. **SoundShop como proveedor.** Las solicitudes que llegan por `POST /api/v1/solicitudes-traspaso/` aparecen como recibidas. El Administrador las **despacha** (descuenta el stock en una transacción y solo si alcanza) o las **rechaza**. La otra tienda ve el cambio al consultar el estado.
+
+El Operador puede ver los traspasos; las acciones quedan reservadas al Administrador.
+
+### 6.6 Archivos de esta etapa
+
+```text
+api_v0/urls.py, views.py         Login JWT, sesión y CRUD de productos para React
+api_v0/serializers.py           Validación y JSON de productos
+api_v0/errores.py               Errores no controlados como JSON 500 sin datos internos
+api_v1/urls.py, views.py         Servicios publicados para la otra tienda
+api_v1/permisos.py              Permiso del grupo Sucursal externa
+api_v1/serializers.py           Validación de solicitudes y JSON de respuesta
+core/sucursal_externa.py        Cliente requests con JWT hacia la otra tienda
+core/traspasos.py               Pantallas y acciones de traspasos del panel
+core/models.py                  Modelo SolicitudTraspaso (migración 0013)
+core/management/commands/       crear_cuenta_integracion y grupos actualizados
+frontend/                       Aplicación React (Vite) conectada a /api/v0/
+api_v0/tests.py, api_v1/tests.py Pruebas de la API, permisos e integración
+docs/evaluacion-4/              Excel de endpoints y pruebas, y contrato v1
+```
+
+### 6.7 Comprobación
+
+```bat
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test
+```
+
+Las pruebas (83 en total) usan la base temporal de MySQL `test_soundshop`. Las de `api_v1/tests.py` simulan las respuestas de la otra tienda; la demostración con el compañero se hace con los dos servidores reales.
