@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.db import transaction
@@ -26,6 +27,7 @@ def traspasos(request):
             "recibidas": solicitudes.filter(tipo="recibida"),
             "enviadas": solicitudes.filter(tipo="enviada"),
             "sucursal_externa": sucursal_externa.nombre_sucursal(),
+            "sucursal_propia": settings.SUCURSAL_NOMBRE,
         },
     )
 
@@ -45,6 +47,10 @@ def otra_tienda(request):
     codigos_locales = set(Producto.objects.values_list("codigo", flat=True))
     for producto in productos:
         producto["existe_local"] = producto.get("codigo") in codigos_locales
+        try:
+            producto["precio"] = int(float(producto.get("precio")))
+        except (TypeError, ValueError):
+            producto["precio"] = None
     return render(
         request,
         "core/e3/otra_tienda.html",
@@ -54,6 +60,7 @@ def otra_tienda(request):
             "busqueda": busqueda,
             "error": error,
             "sucursal_externa": sucursal_externa.nombre_sucursal(),
+            "sucursal_propia": settings.SUCURSAL_NOMBRE,
         },
     )
 
@@ -128,6 +135,7 @@ def traspaso_solicitar(request):
             "datos": datos,
             "errores": errores,
             "sucursal_externa": sucursal_externa.nombre_sucursal(),
+            "sucursal_propia": settings.SUCURSAL_NOMBRE,
         },
     )
 

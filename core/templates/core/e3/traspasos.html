@@ -10,7 +10,7 @@
     </header>
 
     <h2 class="h4 mt-4">Solicitudes recibidas</h2>
-    <p>Pedidos que otra tienda registró en SoundShop. Al despachar se descuenta el stock local.</p>
+    <p>Pedidos que otra tienda registró en {{ sucursal_propia }}. Al despachar se descuenta el stock local.</p>
     <div class="table-responsive{% if not recibidas %} gestion-listado-vacio{% endif %}">
         <table class="table">
             <thead>
@@ -66,7 +66,7 @@
     </div>
 
     <h2 class="h4 mt-4">Solicitudes enviadas a {{ sucursal_externa }}</h2>
-    <p>Pedidos que SoundShop registró en la otra tienda. Al recibir se suma el stock local.</p>
+    <p>Pedidos que {{ sucursal_propia }} registró en la otra tienda. Al recibir se suma el stock local.</p>
     <div class="table-responsive{% if not enviadas %} gestion-listado-vacio{% endif %}">
         <table class="table">
             <thead>

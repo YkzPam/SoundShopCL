@@ -228,6 +228,7 @@ class TraspasosPanelTests(TestCase):
         )
         respuesta = self.client.get("/gestion/traspasos/otra-tienda/")
         self.assertContains(respuesta, "Guitarra")
+        self.assertContains(respuesta, "$300.000")
         argumentos = request.call_args
         self.assertEqual(argumentos.args[1], "http://tienda-a.test/api/v1/productos/disponibilidad/")
         self.assertEqual(argumentos.kwargs["headers"]["Authorization"], "Bearer abc")

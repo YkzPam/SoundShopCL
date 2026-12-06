@@ -1,4 +1,5 @@
 {% extends "core/e3/base_gestion.html" %}
+{% load moneda %}
 {% block gestion %}
     <header class="gestion-cabecera-listado">
         <div class="cabecera">
@@ -42,9 +43,9 @@
                     {% for p in productos %}
                         <tr>
                             <td>{{ p.codigo }}</td>
-                            <td>{{ p.nombre }}{% if p.existe_local %}<small class="d-block">También en SoundShop</small>{% endif %}</td>
+                            <td>{{ p.nombre }}{% if p.existe_local %}<small class="d-block">También en {{ sucursal_propia }}</small>{% endif %}</td>
                             <td>{{ p.marca|default:"—" }}</td>
-                            <td class="gestion-numero">${{ p.precio }}</td>
+                            <td class="gestion-numero">{% if p.precio is not None %}${{ p.precio|pesos }}{% else %}—{% endif %}</td>
                             <td class="gestion-numero"><span class="gestion-estado {% if not p.stock %}estado-agotado{% elif p.stock < 5 %}estado-bajo{% endif %}">{{ p.stock }}</span></td>
                             <td>
                                 {% if p.stock and es_administrador and perms.core.add_solicitudtraspaso %}

@@ -149,6 +149,7 @@ En **Gestión › Traspasos**:
 | --- | --- |
 | [E4_Documentacion_API_SoundShop.xlsx](docs/evaluacion-4/E4_Documentacion_API_SoundShop.xlsx) | Endpoints `/api/v0/` y `/api/v1/` con métodos, parámetros, JWT, respuestas JSON y códigos; pruebas realizadas y registro del uso de IA. |
 | [contrato-api-v1.md](docs/evaluacion-4/contrato-api-v1.md) | Contrato acordado con la otra tienda, con ejemplos JSON. |
+| [evidencias/](docs/evaluacion-4/evidencias/) | Capturas de React (login, CRUD y errores), del flujo de traspasos en ambos sentidos y `respuestas-api.txt` con peticiones reales y sus códigos HTTP. Cada caso de prueba del Excel enlaza su evidencia. |
 
 ## 6. Estructura del proyecto
 
@@ -174,4 +175,4 @@ python manage.py makemigrations --check --dry-run
 python manage.py test
 ```
 
-Las 83 pruebas usan la base temporal `test_soundshop`: API v0 (login, 401, 403, 404, 400, CRUD), API v1 (permisos, validaciones, 409) y el flujo de traspasos con respuestas simuladas de la otra tienda. La demostración de la integración se realiza con los dos servidores reales.
+Las 84 pruebas usan la base temporal `test_soundshop`: API v0 (login, 401, 403, 404, 400, CRUD), API v1 (permisos, validaciones, 409) y el flujo de traspasos con respuestas simuladas de la otra tienda. La demostración de la integración se realiza con los dos servidores reales.

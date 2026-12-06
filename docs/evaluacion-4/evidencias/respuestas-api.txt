@@ -1,0 +1,198 @@
+Registro de peticiones reales a la API de SoundShop CL (Sistema B, puerto 8001)
+Fecha: 06-12-2026 16:34. Las claves y los tokens se ocultan.
+
+API INTERNA /api/v0/
+==============================================================================
+Login con clave incorrecta
+POST /api/v0/auth/login/
+Sin cabecera Authorization
+Cuerpo: {"username": "admin", "password": "••••"}
+Respuesta: HTTP 401
+{
+  "detail": "No existe una cuenta activa con ese usuario y contraseña.",
+  "code": "no_active_account"
+}
+
+==============================================================================
+Login correcto (los tokens se ocultan)
+POST /api/v0/auth/login/
+Sin cabecera Authorization
+Cuerpo: {"username": "admin", "password": "••••"}
+Respuesta: HTTP 200
+{
+  "refresh": "<oculto>",
+  "access": "<oculto>"
+}
+
+==============================================================================
+Listado sin token
+GET /api/v0/productos/
+Sin cabecera Authorization
+Respuesta: HTTP 401
+{
+  "detail": "Las credenciales de autenticación no se proveyeron."
+}
+
+==============================================================================
+Listado con token inválido
+GET /api/v0/productos/
+Authorization: Bearer <token>
+Respuesta: HTTP 401
+{
+  "detail": "El token no es válido o ya expiró. Inicia sesión nuevamente.",
+  "code": "token_not_valid"
+}
+
+==============================================================================
+Sesión del usuario autenticado
+GET /api/v0/auth/me/
+Authorization: Bearer <token>
+Respuesta: HTTP 200
+{
+  "id": 3,
+  "username": "operador",
+  "nombre": "",
+  "rol": "Operador",
+  "permisos": {
+    "ver": true,
+    "crear": false,
+    "editar": false,
+    "eliminar": false
+  }
+}
+
+==============================================================================
+Producto inexistente
+GET /api/v0/productos/9999/
+Authorization: Bearer <token>
+Respuesta: HTTP 404
+{
+  "detail": "El producto solicitado no existe."
+}
+
+==============================================================================
+Operador intenta crear un producto
+POST /api/v0/productos/
+Authorization: Bearer <token>
+Cuerpo: {"codigo": "SS-0900", "nombre": "Prueba"}
+Respuesta: HTTP 403
+{
+  "detail": "No tienes permiso para realizar esta acción."
+}
+
+==============================================================================
+Datos inválidos
+POST /api/v0/productos/
+Authorization: Bearer <token>
+Cuerpo: {"codigo": "SS-0001", "nombre": "", "precio": -1, "stock": 1, "descripcion": "x", "categoria": 1, "marca": 1, "proveedor": 1}
+Respuesta: HTTP 400
+{
+  "codigo": [
+    "Ya existe producto con este codigo."
+  ],
+  "nombre": [
+    "Este campo no puede estar en blanco."
+  ],
+  "precio": [
+    "Asegúrese de que este valor es mayor o igual a 1."
+  ]
+}
+
+API DE INTEGRACIÓN /api/v1/ (SoundShop como proveedor)
+==============================================================================
+Disponibilidad sin token
+GET /api/v1/productos/disponibilidad/
+Sin cabecera Authorization
+Respuesta: HTTP 401
+{
+  "detail": "Las credenciales de autenticación no se proveyeron."
+}
+
+==============================================================================
+Disponibilidad con token de una cuenta interna (Operador)
+GET /api/v1/productos/disponibilidad/
+Authorization: Bearer <token>
+Respuesta: HTTP 403
+{
+  "detail": "Esta cuenta no está autorizada para la integración entre tiendas."
+}
+
+==============================================================================
+Disponibilidad por código con la cuenta de Tienda A
+GET /api/v1/productos/disponibilidad/?codigo=SS-0002
+Authorization: Bearer <token>
+Respuesta: HTTP 200
+{
+  "sucursal": "SoundShop CL",
+  "codigo": "SS-0002",
+  "nombre": "Studio M40",
+  "marca": "North Audio",
+  "categoria": "Audífonos",
+  "precio": 59990,
+  "stock": 10,
+  "disponible": true
+}
+
+==============================================================================
+Código inexistente
+GET /api/v1/productos/disponibilidad/?codigo=NO-EXISTE
+Authorization: Bearer <token>
+Respuesta: HTTP 404
+{
+  "detail": "No existe un producto activo con el código NO-EXISTE."
+}
+
+==============================================================================
+Solicitud con datos inválidos
+POST /api/v1/solicitudes-traspaso/
+Authorization: Bearer <token>
+Cuerpo: {"codigo": "", "cantidad": 0}
+Respuesta: HTTP 400
+{
+  "codigo": [
+    "Este campo no puede estar en blanco."
+  ],
+  "cantidad": [
+    "Asegúrese de que este valor es mayor o igual a 1."
+  ]
+}
+
+==============================================================================
+Solicitud que supera el stock
+POST /api/v1/solicitudes-traspaso/
+Authorization: Bearer <token>
+Cuerpo: {"codigo": "SS-0002", "cantidad": 99}
+Respuesta: HTTP 409
+{
+  "detail": "La cantidad solicitada supera el stock disponible.",
+  "codigo": "SS-0002",
+  "stock": 10
+}
+
+==============================================================================
+Estado de la solicitud despachada desde el panel
+GET /api/v1/solicitudes-traspaso/2/
+Authorization: Bearer <token>
+Respuesta: HTTP 200
+{
+  "id": 2,
+  "codigo": "SS-0002",
+  "producto": "Studio M40",
+  "cantidad": 2,
+  "estado": "despachada",
+  "estado_texto": "Despachada",
+  "sucursal_solicitante": "Tienda A",
+  "observacion": "",
+  "fecha": "2026-12-06T16:33:30.337457-03:00",
+  "actualizada": "2026-12-06T16:33:53.295765-03:00"
+}
+
+==============================================================================
+Solicitud inexistente
+GET /api/v1/solicitudes-traspaso/999/
+Authorization: Bearer <token>
+Respuesta: HTTP 404
+{
+  "detail": "La solicitud de traspaso no existe."
+}
+

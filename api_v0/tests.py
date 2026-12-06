@@ -70,6 +70,25 @@ class ApiV0Tests(TestCase):
         )
         self.assertEqual(respuesta.status_code, 401)
 
+    def test_mensajes_de_autenticacion_en_espanol(self):
+        respuesta = self.api.post(
+            "/api/v0/auth/login/", {"username": "operador", "password": "mala"}, format="json"
+        )
+        self.assertEqual(respuesta.json()["detail"], "No existe una cuenta activa con ese usuario y contraseña.")
+        self.api.credentials(HTTP_AUTHORIZATION="Bearer token-falso")
+        respuesta = self.api.get("/api/v0/productos/")
+        self.assertEqual(respuesta.status_code, 401)
+        self.assertEqual(respuesta.json()["code"], "token_not_valid")
+        self.assertIn("no es válido", respuesta.json()["detail"])
+        self.api.credentials()
+        respuesta = self.api.post("/api/v0/auth/refresh/", {"refresh": "x.y.z"}, format="json")
+        self.assertEqual(respuesta.status_code, 401)
+        self.assertIn("no es válido", respuesta.json()["detail"])
+        self.api.credentials(HTTP_AUTHORIZATION="Bearer")
+        respuesta = self.api.get("/api/v0/productos/")
+        self.assertEqual(respuesta.status_code, 401)
+        self.assertIn("Bearer <token>", respuesta.json()["detail"])
+
     def test_refresh_renueva_el_access(self):
         refresh = self.token("administracion")["refresh"]
         respuesta = self.api.post("/api/v0/auth/refresh/", {"refresh": refresh}, format="json")
