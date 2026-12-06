@@ -114,3 +114,11 @@ def crear_solicitud_traspaso(codigo, cantidad, observacion=""):
 
 def consultar_solicitud_traspaso(id_externo):
     return solicitar("GET", f"solicitudes-traspaso/{id_externo}/")
+
+
+def confirmar_recepcion(id_externo, observacion=""):
+    return solicitar(
+        "POST",
+        "confirmaciones-recepcion/",
+        datos={"solicitud_id": id_externo, "observacion": observacion},
+    )

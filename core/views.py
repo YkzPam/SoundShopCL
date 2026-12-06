@@ -27,6 +27,7 @@ from django.utils import timezone
 
 from .models import Categoria, Marca, Proveedor, Sucursal, Cliente, Producto, Boleta, DetalleBoleta
 from .decorators import grupos_permitidos
+from .traspasos import stock_en_otra_tienda
 
 # Funciones compartidas del catálogo
 
@@ -821,6 +822,7 @@ def detalle_formulario(request, venta_id, detalle_id=None):
         else DetalleBoleta(boleta=venta)
     )
     errores = {}
+    otra_tienda = None
     if request.method == "POST":
         anterior = (
             DetalleBoleta.objects.filter(pk=detalle.pk).values("producto_id", "cantidad").first()
@@ -856,10 +858,12 @@ def detalle_formulario(request, venta_id, detalle_id=None):
                     request, "Detalle guardado. El stock del producto se actualizó."
                 )
                 return redirect("core:venta_detalle", venta_id=venta.pk)
-            disponible = Producto.objects.get(pk=detalle.producto_id).stock
+            producto = Producto.objects.get(pk=detalle.producto_id)
+            disponible = producto.stock
             if anterior and anterior["producto_id"] == detalle.producto_id:
                 disponible += anterior["cantidad"]
             errores["cantidad"] = [f"Stock insuficiente: hay {disponible} unidades disponibles."]
+            otra_tienda = stock_en_otra_tienda(producto.codigo)
     return render(
         request,
         "core/e3/detalle_form.html",
@@ -869,6 +873,7 @@ def detalle_formulario(request, venta_id, detalle_id=None):
             "detalle": detalle,
             "errores": errores,
             "productos": Producto.objects.order_by("nombre"),
+            "otra_tienda": otra_tienda,
         },
     )
 

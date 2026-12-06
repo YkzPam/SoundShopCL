@@ -9,6 +9,11 @@ class SolicitudTraspasoEntradaSerializer(serializers.Serializer):
     observacion = serializers.CharField(max_length=255, required=False, allow_blank=True)
 
 
+class ConfirmacionRecepcionSerializer(serializers.Serializer):
+    solicitud_id = serializers.IntegerField(min_value=1)
+    observacion = serializers.CharField(max_length=255, required=False, allow_blank=True)
+
+
 class SolicitudTraspasoSerializer(serializers.ModelSerializer):
     estado_texto = serializers.CharField(source="get_estado_display", read_only=True)
     producto = serializers.CharField(source="nombre_producto", read_only=True)

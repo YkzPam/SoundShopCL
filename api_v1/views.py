@@ -5,7 +5,11 @@ from rest_framework.response import Response
 
 from core.models import Producto, SolicitudTraspaso
 from .permisos import EsSucursalExterna
-from .serializers import SolicitudTraspasoEntradaSerializer, SolicitudTraspasoSerializer
+from .serializers import (
+    ConfirmacionRecepcionSerializer,
+    SolicitudTraspasoEntradaSerializer,
+    SolicitudTraspasoSerializer,
+)
 
 
 def producto_disponible(producto):
@@ -95,3 +99,34 @@ def solicitud_traspaso_detalle(request, solicitud_id):
     if solicitud is None:
         return Response({"detail": "La solicitud de traspaso no existe."}, status=404)
     return Response(SolicitudTraspasoSerializer(solicitud).data)
+
+
+@api_view(["POST"])
+@permission_classes([EsSucursalExterna])
+def confirmaciones_recepcion(request):
+    entrada = ConfirmacionRecepcionSerializer(data=request.data)
+    if not entrada.is_valid():
+        return Response(entrada.errors, status=400)
+
+    datos = entrada.validated_data
+    solicitud = SolicitudTraspaso.objects.filter(
+        pk=datos["solicitud_id"], tipo="recibida", cuenta=request.user
+    ).first()
+    if solicitud is None:
+        return Response({"detail": "La solicitud de traspaso no existe."}, status=404)
+    if solicitud.estado == "recibida":
+        return Response(SolicitudTraspasoSerializer(solicitud).data)
+    if solicitud.estado != "despachada":
+        return Response(
+            {
+                "detail": "Solo se puede confirmar la recepción de una solicitud despachada.",
+                "estado": solicitud.estado,
+            },
+            status=409,
+        )
+
+    solicitud.estado = "recibida"
+    if datos.get("observacion"):
+        solicitud.observacion = datos["observacion"]
+    solicitud.save(update_fields=["estado", "observacion", "actualizada"])
+    return Response(SolicitudTraspasoSerializer(solicitud).data, status=201)

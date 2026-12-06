@@ -186,7 +186,57 @@ def traspaso_recibir(request, solicitud_id):
         request,
         f"Se sumaron {solicitud.cantidad} unidades al stock de {solicitud.producto.nombre}.",
     )
+    notificar_recepcion(request, solicitud)
     return redirect("core:traspasos")
+
+
+def notificar_recepcion(request, solicitud):
+    try:
+        sucursal_externa.confirmar_recepcion(
+            solicitud.id_externo, f"Recibidas {solicitud.cantidad} unidades."
+        )
+    except ErrorSucursal as falla:
+        messages.warning(
+            request,
+            f"No se pudo avisar la recepción a {sucursal_externa.nombre_sucursal()}: {falla.detalle} "
+            "Puedes reintentar con «Avisar recepción».",
+        )
+        return False
+    solicitud.recepcion_notificada = True
+    solicitud.save(update_fields=["recepcion_notificada", "actualizada"])
+    messages.success(request, f"Recepción confirmada a {sucursal_externa.nombre_sucursal()}.")
+    return True
+
+
+@require_POST
+@login_required
+@grupos_permitidos("Administrador")
+@permission_required("core.change_solicitudtraspaso", raise_exception=True)
+def traspaso_notificar(request, solicitud_id):
+    solicitud = get_object_or_404(SolicitudTraspaso, pk=solicitud_id, tipo="enviada")
+    if solicitud.estado != "recibida":
+        messages.error(request, "Primero se debe confirmar la recepción en esta tienda.")
+    elif solicitud.recepcion_notificada:
+        messages.info(request, "La recepción ya fue informada a la otra tienda.")
+    else:
+        notificar_recepcion(request, solicitud)
+    return redirect("core:traspasos")
+
+
+def stock_en_otra_tienda(codigo):
+    datos = {"sucursal": sucursal_externa.nombre_sucursal(), "codigo": codigo, "stock": 0}
+    try:
+        respuesta = sucursal_externa.consultar_disponibilidad(codigo=codigo)
+    except ErrorSucursal as falla:
+        if falla.estado != 404:
+            datos["error"] = falla.detalle
+        return datos
+    try:
+        datos["stock"] = int(respuesta.get("stock") or 0)
+    except (TypeError, ValueError):
+        datos["stock"] = 0
+    datos["nombre"] = respuesta.get("nombre", codigo)
+    return datos
 
 
 @require_POST

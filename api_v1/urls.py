@@ -14,4 +14,9 @@ urlpatterns = [
         views.solicitud_traspaso_detalle,
         name="solicitud_traspaso_detalle",
     ),
+    path(
+        "confirmaciones-recepcion/",
+        views.confirmaciones_recepcion,
+        name="confirmaciones_recepcion",
+    ),
 ]

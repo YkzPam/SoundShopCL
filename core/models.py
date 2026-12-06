@@ -193,6 +193,7 @@ class SolicitudTraspaso(models.Model):
     estado = models.CharField(max_length=12, choices=ESTADOS, default="pendiente")
     observacion = models.CharField(max_length=255, blank=True)
     id_externo = models.PositiveIntegerField(null=True, blank=True)
+    recepcion_notificada = models.BooleanField(default=False)
     cuenta = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
     )

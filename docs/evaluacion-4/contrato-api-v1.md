@@ -9,7 +9,7 @@ Acuerdo entre **SoundShop CL (Sistema B)** y **Tienda A (Sistema A)**. Las dos t
 | URL base | `http://192.168.1.10:8001/api/v1` | Cada tienda informa su IP y puerto. SoundShop usa el puerto 8001. |
 | Cuenta de integración | usuario `tienda_a` en SoundShop, usuario `soundshop` en Tienda A | Cada tienda crea en su sistema la cuenta para la otra y entrega la clave por un medio privado. |
 | Código de producto | `SS-0003` | Identifica el producto en la tienda que lo publica. |
-| Estados | `pendiente`, `despachada`, `rechazada` | Los decide la tienda que recibe la solicitud. |
+| Estados | `pendiente`, `despachada`, `rechazada`, `recibida` | Los tres primeros los decide la tienda que recibe la solicitud; `recibida` lo marca la confirmación de recepción de quien pidió. |
 
 ## 0. Obtener el token
 
@@ -91,7 +91,26 @@ La solicitud queda pendiente; el stock se descuenta cuando la tienda proveedora 
 
 `GET /api/v1/solicitudes-traspaso/2/`
 
-`200 OK`: mismo JSON del punto 2 con el estado actual (`pendiente`, `despachada` o `rechazada`). Una solicitud de otra cuenta o inexistente responde `404`.
+`200 OK`: mismo JSON del punto 2 con el estado actual (`pendiente`, `despachada`, `rechazada` o `recibida`). Una solicitud de otra cuenta o inexistente responde `404`.
+
+## 4. Confirmar la recepción
+
+Cuando la tienda que pidió recibe las unidades despachadas, avisa a la tienda que las envió.
+
+`POST /api/v1/confirmaciones-recepcion/`
+
+```json
+{"solicitud_id": 2, "observacion": "Recibidas 2 unidades."}
+```
+
+`201 Created`: mismo JSON del punto 2 con `"estado": "recibida"`.
+
+| Caso | Respuesta |
+| --- | --- |
+| La solicitud ya estaba confirmada | `200` con el mismo JSON (se puede repetir sin efectos) |
+| Falta `solicitud_id` o no es un entero positivo | `400` con los campos a corregir |
+| La solicitud no existe o la creó otra cuenta | `404` |
+| La solicitud todavía no está despachada (pendiente o rechazada) | `409 {"detail": "...", "estado": "pendiente"}` |
 
 ## Campos mínimos que SoundShop lee de la otra tienda
 
@@ -102,3 +121,4 @@ Para que el cliente de SoundShop funcione, la API de la otra tienda debe entrega
 - Disponibilidad por código: `codigo`, `nombre`, `stock`.
 - Solicitud creada: `id` (entero) y `estado`.
 - Estado de la solicitud: `estado` y, si existe, `observacion`.
+- Confirmación de recepción: cualquier respuesta `200` o `201`.

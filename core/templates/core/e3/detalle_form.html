@@ -6,6 +6,22 @@
         <h1>{{ titulo }}</h1>
     </div>
     {% include "core/e3/errores.html" %}
+    {% if otra_tienda %}
+        <div class="alert {% if otra_tienda.stock %}alert-info{% else %}alert-warning{% endif %} d-flex flex-wrap align-items-center gap-2" role="status">
+            {% if otra_tienda.error %}
+                <span>No se pudo consultar el stock de {{ otra_tienda.sucursal }}: {{ otra_tienda.error }}</span>
+            {% elif otra_tienda.stock %}
+                <span>{{ otra_tienda.sucursal }} tiene <strong>{{ otra_tienda.stock }}</strong> unidad{{ otra_tienda.stock|pluralize:"es" }} de {{ otra_tienda.nombre }} ({{ otra_tienda.codigo }}).</span>
+                {% if es_administrador and perms.core.add_solicitudtraspaso %}
+                    <a class="btn btn-primary btn-sm" href="{% url 'core:traspaso_solicitar' %}?codigo={{ otra_tienda.codigo|urlencode }}">Solicitar traspaso a {{ otra_tienda.sucursal }}</a>
+                {% else %}
+                    <span>Un Administrador puede solicitar el traspaso.</span>
+                {% endif %}
+            {% else %}
+                <span>{{ otra_tienda.sucursal }} tampoco tiene unidades disponibles de {{ otra_tienda.codigo }}.</span>
+            {% endif %}
+        </div>
+    {% endif %}
     <form method="post" class="form-panel gestion-formulario">
         {% csrf_token %}
         <fieldset>

@@ -112,10 +112,12 @@ Las dos tiendas publican el mismo contrato ([docs/evaluacion-4/contrato-api-v1.m
 | --- | --- | --- | --- |
 | Proveedor | GET | `/api/v1/productos/disponibilidad/` | Entregar el stock disponible (`?codigo=` o `?q=`). |
 | Proveedor | POST | `/api/v1/solicitudes-traspaso/` | Registrar una solicitud de productos de la otra tienda (201 · 400 · 404 · 409). |
-| Proveedor | GET | `/api/v1/solicitudes-traspaso/<id>/` | Informar el estado de la solicitud (pendiente, despachada o rechazada). |
+| Proveedor | GET | `/api/v1/solicitudes-traspaso/<id>/` | Informar el estado de la solicitud (pendiente, despachada, rechazada o recibida). |
+| Proveedor | POST | `/api/v1/confirmaciones-recepcion/` | Registrar que la otra tienda recibió un traspaso despachado (201 · 200 · 400 · 404 · 409). |
 | Cliente | GET | `<Tienda A>/api/v1/productos/disponibilidad/` | Ver el stock de la otra tienda antes de pedir. |
 | Cliente | POST | `<Tienda A>/api/v1/solicitudes-traspaso/` | Pedir unidades a la otra tienda. |
 | Cliente | GET | `<Tienda A>/api/v1/solicitudes-traspaso/<id>/` | Seguir el estado de la solicitud enviada. |
+| Cliente | POST | `<Tienda A>/api/v1/confirmaciones-recepcion/` | Avisar a la otra tienda que llegaron las unidades. |
 
 Datos de la tienda del compañero, antes de `runserver` (las IP son ejemplos de la red local):
 
@@ -133,8 +135,9 @@ set SOUNDSHOP_HOSTS=192.168.1.10
 
 En **Gestión › Traspasos**:
 
-1. **Como cliente:** «Consultar stock de Tienda A» muestra la disponibilidad de la otra tienda. «Solicitar» envía el POST y guarda la solicitud con el número que devolvió la otra tienda. «Consultar estado» hace el GET de seguimiento; cuando la solicitud está despachada, «Confirmar recepción» suma las unidades al stock local una sola vez.
-2. **Como proveedor:** las solicitudes que llegan por la API aparecen como recibidas. El Administrador las despacha (descuenta el stock en una transacción y solo si alcanza) o las rechaza; la otra tienda ve el cambio al consultar el estado.
+1. **Como cliente:** «Consultar stock de Tienda A» muestra la disponibilidad de la otra tienda. «Solicitar» envía el POST y guarda la solicitud con el número que devolvió la otra tienda. «Consultar estado» hace el GET de seguimiento; cuando la solicitud está despachada, «Confirmar recepción» suma las unidades al stock local una sola vez y avisa a la otra tienda con `POST /confirmaciones-recepcion/`. Si la otra tienda no responde, el stock igual se suma y aparece «Avisar recepción» para reintentar.
+2. **Como proveedor:** las solicitudes que llegan por la API aparecen como recibidas. El Administrador las despacha (descuenta el stock en una transacción y solo si alcanza) o las rechaza; la otra tienda ve el cambio al consultar el estado. Cuando ella confirma la recepción, la solicitud queda como «Recibida» con el aviso «Recepción confirmada por Tienda A».
+3. **En las ventas:** si al agregar un producto a una venta no hay stock suficiente, el formulario consulta la disponibilidad de ese código en la otra tienda, informa cuántas unidades tiene y ofrece «Solicitar traspaso».
 
 ### Seguridad
 
@@ -175,4 +178,4 @@ python manage.py makemigrations --check --dry-run
 python manage.py test
 ```
 
-Las 84 pruebas usan la base temporal `test_soundshop`: API v0 (login, 401, 403, 404, 400, CRUD), API v1 (permisos, validaciones, 409) y el flujo de traspasos con respuestas simuladas de la otra tienda. La demostración de la integración se realiza con los dos servidores reales.
+Las 87 pruebas usan la base temporal `test_soundshop`: API v0 (login, 401, 403, 404, 400, CRUD), API v1 (permisos, validaciones, 409 y confirmación de recepción) y el flujo de traspasos con respuestas simuladas de la otra tienda. La demostración de la integración se realiza con los dos servidores reales.

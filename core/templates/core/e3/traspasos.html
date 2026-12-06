@@ -45,6 +45,8 @@
                                     {% csrf_token %}
                                     <button class="accion-crud accion-peligro">{% include "core/e3/icono.html" with nombre="desactivar" %}Rechazar</button>
                                 </form>
+                            {% elif s.estado == 'recibida' %}
+                                <small>Recepción confirmada por {{ s.sucursal }}</small>
                             {% else %}
                                 —
                             {% endif %}
@@ -103,7 +105,16 @@
                                         <button class="accion-crud">{% include "core/e3/icono.html" with nombre="guardar" %}Confirmar recepción</button>
                                     </form>
                                 {% endif %}
-                            {% else %}
+                                {% if s.estado == 'recibida' and not s.recepcion_notificada %}
+                                    <form method="post" action="{% url 'core:traspaso_notificar' s.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button class="accion-crud">{% include "core/e3/icono.html" with nombre="traspasos" %}Avisar recepción</button>
+                                    </form>
+                                {% endif %}
+                            {% endif %}
+                            {% if s.estado == 'recibida' %}
+                                <small class="d-block">{% if s.recepcion_notificada %}Recepción informada a {{ sucursal_externa }}{% else %}Recepción sin informar a {{ sucursal_externa }}{% endif %}</small>
+                            {% elif not es_administrador or not perms.core.change_solicitudtraspaso %}
                                 —
                             {% endif %}
                         </td>

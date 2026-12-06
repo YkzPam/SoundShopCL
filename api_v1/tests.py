@@ -8,7 +8,17 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from core import sucursal_externa
-from core.models import Categoria, Marca, Producto, Proveedor, SolicitudTraspaso
+from core.models import (
+    Boleta,
+    Categoria,
+    Cliente,
+    DetalleBoleta,
+    Marca,
+    Producto,
+    Proveedor,
+    SolicitudTraspaso,
+    Sucursal,
+)
 
 CLAVE = "Madera!Sonido9f2026"
 SUCURSAL = {
@@ -122,6 +132,36 @@ class ProveedorV1Tests(TestCase):
 
         self.autenticar("tienda_c")
         ajena = self.api.get(f"/api/v1/solicitudes-traspaso/{datos['id']}/")
+        self.assertEqual(ajena.status_code, 404)
+
+    def test_confirmacion_de_recepcion(self):
+        self.autenticar("tienda_a")
+        creada = self.api.post(
+            "/api/v1/solicitudes-traspaso/", {"codigo": "SS-0001", "cantidad": 2}, format="json"
+        ).json()
+        pendiente = self.api.post(
+            "/api/v1/confirmaciones-recepcion/", {"solicitud_id": creada["id"]}, format="json"
+        )
+        self.assertEqual(pendiente.status_code, 409)
+        SolicitudTraspaso.objects.filter(pk=creada["id"]).update(estado="despachada")
+        confirmada = self.api.post(
+            "/api/v1/confirmaciones-recepcion/",
+            {"solicitud_id": creada["id"], "observacion": "Llegó completo"},
+            format="json",
+        )
+        self.assertEqual(confirmada.status_code, 201)
+        self.assertEqual(confirmada.json()["estado"], "recibida")
+        self.assertEqual(SolicitudTraspaso.objects.get(pk=creada["id"]).observacion, "Llegó completo")
+        repetida = self.api.post(
+            "/api/v1/confirmaciones-recepcion/", {"solicitud_id": creada["id"]}, format="json"
+        )
+        self.assertEqual(repetida.status_code, 200)
+        invalida = self.api.post("/api/v1/confirmaciones-recepcion/", {"solicitud_id": 0}, format="json")
+        self.assertEqual(invalida.status_code, 400)
+        self.autenticar("tienda_c")
+        ajena = self.api.post(
+            "/api/v1/confirmaciones-recepcion/", {"solicitud_id": creada["id"]}, format="json"
+        )
         self.assertEqual(ajena.status_code, 404)
 
     def test_validaciones_de_la_solicitud(self):
@@ -257,12 +297,68 @@ class TraspasosPanelTests(TestCase):
         solicitud.refresh_from_db()
         self.assertEqual(solicitud.estado, "despachada")
 
+        request.side_effect = [respuesta_http(201, {"id": 77, "estado": "recibida"})]
         self.client.post(f"/gestion/traspasos/{solicitud.pk}/recibir/")
         self.client.post(f"/gestion/traspasos/{solicitud.pk}/recibir/")
         solicitud.refresh_from_db()
         self.producto.refresh_from_db()
         self.assertEqual(solicitud.estado, "recibida")
+        self.assertTrue(solicitud.recepcion_notificada)
         self.assertEqual(self.producto.stock, 10)
+        self.assertEqual(request.call_args.args[1], "http://tienda-a.test/api/v1/confirmaciones-recepcion/")
+        self.assertEqual(request.call_args.kwargs["json"]["solicitud_id"], 77)
+
+    @patch("core.sucursal_externa.requests.request")
+    @patch("core.sucursal_externa.requests.post")
+    def test_aviso_de_recepcion_fallido_se_puede_reintentar(self, post, request):
+        post.return_value = respuesta_http(200, {"access": "abc"})
+        solicitud = SolicitudTraspaso.objects.create(
+            tipo="enviada", sucursal="Tienda A", producto=self.producto, codigo="TA-01",
+            nombre_producto="Pulse X", cantidad=2, estado="despachada", id_externo=5,
+        )
+        request.side_effect = requests.ConnectionError("sin red")
+        respuesta = self.client.post(f"/gestion/traspasos/{solicitud.pk}/recibir/", follow=True)
+        self.assertContains(respuesta, "No se pudo avisar la recepción")
+        solicitud.refresh_from_db()
+        self.producto.refresh_from_db()
+        self.assertEqual(solicitud.estado, "recibida")
+        self.assertFalse(solicitud.recepcion_notificada)
+        self.assertEqual(self.producto.stock, 10)
+        self.assertContains(self.client.get("/gestion/traspasos/"), "Avisar recepción")
+
+        request.side_effect = [respuesta_http(201, {"id": 5, "estado": "recibida"})]
+        self.client.post(f"/gestion/traspasos/{solicitud.pk}/notificar/")
+        solicitud.refresh_from_db()
+        self.assertTrue(solicitud.recepcion_notificada)
+        self.producto.refresh_from_db()
+        self.assertEqual(self.producto.stock, 10)
+
+    @patch("core.sucursal_externa.requests.request")
+    @patch("core.sucursal_externa.requests.post")
+    def test_venta_sin_stock_ofrece_la_otra_tienda(self, post, request):
+        post.return_value = respuesta_http(200, {"access": "abc"})
+        cliente = Cliente.objects.create(nombre="Ana", correo="ana@example.test")
+        sucursal = Sucursal.objects.create(nombre="Centro", direccion="Calle 1", comuna="Santiago")
+        venta = Boleta.objects.create(numero=80, cliente=cliente, sucursal=sucursal)
+        request.return_value = respuesta_http(
+            200, {"sucursal": "Tienda A", "codigo": "SS-0001", "nombre": "Pulse X", "stock": 4}
+        )
+        respuesta = self.client.post(
+            f"/gestion/ventas/{venta.pk}/productos/agregar/",
+            {"producto": self.producto.pk, "cantidad": "20", "precio_unitario": "89990"},
+        )
+        self.assertIn("cantidad", respuesta.context["errores"])
+        self.assertEqual(respuesta.context["otra_tienda"]["stock"], 4)
+        self.assertContains(respuesta, "Solicitar traspaso a Tienda A")
+        self.assertContains(respuesta, "/gestion/traspasos/solicitar/?codigo=SS-0001")
+        self.assertFalse(DetalleBoleta.objects.filter(boleta=venta).exists())
+
+        request.return_value = respuesta_http(404, {"detail": "No existe"})
+        respuesta = self.client.post(
+            f"/gestion/ventas/{venta.pk}/productos/agregar/",
+            {"producto": self.producto.pk, "cantidad": "20", "precio_unitario": "89990"},
+        )
+        self.assertContains(respuesta, "Tienda A tampoco tiene unidades disponibles")
 
     @patch("core.sucursal_externa.requests.request")
     @patch("core.sucursal_externa.requests.post")

@@ -1,5 +1,5 @@
 Registro de peticiones reales a la API de SoundShop CL (Sistema B, puerto 8001)
-Fecha: 06-12-2026 16:34. Las claves y los tokens se ocultan.
+Fecha: 06-12-2026 20:43. Las claves y los tokens se ocultan.
 
 API INTERNA /api/v0/
 ==============================================================================
@@ -170,7 +170,7 @@ Respuesta: HTTP 409
 }
 
 ==============================================================================
-Estado de la solicitud despachada desde el panel
+Estado de la solicitud N.° 2 de Tienda A
 GET /api/v1/solicitudes-traspaso/2/
 Authorization: Bearer <token>
 Respuesta: HTTP 200
@@ -179,12 +179,12 @@ Respuesta: HTTP 200
   "codigo": "SS-0002",
   "producto": "Studio M40",
   "cantidad": 2,
-  "estado": "despachada",
-  "estado_texto": "Despachada",
+  "estado": "recibida",
+  "estado_texto": "Recibida",
   "sucursal_solicitante": "Tienda A",
-  "observacion": "",
+  "observacion": "Recibidas 2 unidades.",
   "fecha": "2026-12-06T16:33:30.337457-03:00",
-  "actualizada": "2026-12-06T16:33:53.295765-03:00"
+  "actualizada": "2026-12-06T20:42:31.651815-03:00"
 }
 
 ==============================================================================
@@ -194,5 +194,46 @@ Authorization: Bearer <token>
 Respuesta: HTTP 404
 {
   "detail": "La solicitud de traspaso no existe."
+}
+
+==============================================================================
+Confirmación de recepción con datos inválidos
+POST /api/v1/confirmaciones-recepcion/
+Authorization: Bearer <token>
+Cuerpo: {"solicitud_id": 0}
+Respuesta: HTTP 400
+{
+  "solicitud_id": [
+    "Asegúrese de que este valor es mayor o igual a 1."
+  ]
+}
+
+==============================================================================
+Confirmación de una solicitud inexistente
+POST /api/v1/confirmaciones-recepcion/
+Authorization: Bearer <token>
+Cuerpo: {"solicitud_id": 999}
+Respuesta: HTTP 404
+{
+  "detail": "La solicitud de traspaso no existe."
+}
+
+==============================================================================
+Confirmación repetida de la solicitud N.° 2 (ya recibida)
+POST /api/v1/confirmaciones-recepcion/
+Authorization: Bearer <token>
+Cuerpo: {"solicitud_id": 2}
+Respuesta: HTTP 200
+{
+  "id": 2,
+  "codigo": "SS-0002",
+  "producto": "Studio M40",
+  "cantidad": 2,
+  "estado": "recibida",
+  "estado_texto": "Recibida",
+  "sucursal_solicitante": "Tienda A",
+  "observacion": "Recibidas 2 unidades.",
+  "fecha": "2026-12-06T16:33:30.337457-03:00",
+  "actualizada": "2026-12-06T20:42:31.651815-03:00"
 }
 

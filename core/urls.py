@@ -109,6 +109,11 @@ urlpatterns = [
         name="traspaso_recibir",
     ),
     path(
+        "gestion/traspasos/<int:solicitud_id>/notificar/",
+        traspasos.traspaso_notificar,
+        name="traspaso_notificar",
+    ),
+    path(
         "gestion/traspasos/<int:solicitud_id>/despachar/",
         traspasos.traspaso_despachar,
         name="traspaso_despachar",
