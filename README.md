@@ -8,7 +8,7 @@ SoundShop CL es una tienda musical desarrollada en Django con MySQL. En el caso 
 | API interna `/api/v0/` | `api_v0/`: login, renovación del token, sesión y CRUD de productos. |
 | Rol Proveedor (3 servicios) | `api_v1/`: disponibilidad de productos, registro de solicitudes de traspaso y consulta de su estado. |
 | Rol Cliente (3 servicios) | `core/sucursal_externa.py` y `core/traspasos.py`: consumen los mismos tres servicios en la tienda del compañero desde el panel **Gestión › Traspasos**. |
-| Documentación | `docs/evaluacion-4/`: Excel de endpoints y pruebas y contrato de la API v1. |
+| Documentación | `docs/evaluacion-4/`: Excel de endpoints y pruebas, contrato de la API v1 y evidencias. |
 
 ## 1. Requisitos
 
