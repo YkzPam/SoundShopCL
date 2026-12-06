@@ -2,7 +2,7 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "E3: instalar dependencias",
+            "label": "E4: instalar dependencias",
             "type": "process",
             "command": "${workspaceFolder}/venv/Scripts/python.exe",
             "args": [
@@ -15,7 +15,7 @@
             "problemMatcher": []
         },
         {
-            "label": "E3: revisar configuración",
+            "label": "E4: revisar configuración",
             "type": "process",
             "command": "${workspaceFolder}/venv/Scripts/python.exe",
             "args": [
@@ -25,7 +25,7 @@
             "problemMatcher": []
         },
         {
-            "label": "E3: aplicar migraciones",
+            "label": "E4: aplicar migraciones",
             "type": "process",
             "command": "${workspaceFolder}/venv/Scripts/python.exe",
             "args": [
@@ -35,7 +35,7 @@
             "problemMatcher": []
         },
         {
-            "label": "E3: cargar catálogo",
+            "label": "E4: cargar catálogo",
             "type": "process",
             "command": "${workspaceFolder}/venv/Scripts/python.exe",
             "args": [
@@ -45,7 +45,7 @@
             "problemMatcher": []
         },
         {
-            "label": "E3: crear cuenta administradora",
+            "label": "E4: crear cuenta administradora",
             "type": "process",
             "command": "${workspaceFolder}/venv/Scripts/python.exe",
             "args": [
@@ -55,7 +55,7 @@
             "problemMatcher": []
         },
         {
-            "label": "E3: configurar grupos de acceso",
+            "label": "E4: configurar grupos de acceso",
             "type": "process",
             "command": "${workspaceFolder}/venv/Scripts/python.exe",
             "args": [
@@ -65,26 +65,57 @@
             "problemMatcher": []
         },
         {
-            "label": "E3: ejecutar pruebas",
+            "label": "E4: crear cuenta de integración para Tienda A",
             "type": "process",
             "command": "${workspaceFolder}/venv/Scripts/python.exe",
             "args": [
                 "manage.py",
-                "test",
-                "core"
+                "crear_cuenta_integracion",
+                "tienda_a",
+                "--nombre",
+                "Tienda A"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "E4: ejecutar pruebas",
+            "type": "process",
+            "command": "${workspaceFolder}/venv/Scripts/python.exe",
+            "args": [
+                "manage.py",
+                "test"
             ],
             "problemMatcher": [],
             "group": "test"
         },
         {
-            "label": "E3: iniciar tienda y panel",
+            "label": "E4: iniciar backend Django en 8001",
             "type": "process",
             "command": "${workspaceFolder}/venv/Scripts/python.exe",
             "args": [
                 "manage.py",
                 "runserver",
-                "127.0.0.1:8000"
+                "0.0.0.0:8001"
             ],
+            "problemMatcher": [],
+            "isBackground": true
+        },
+        {
+            "label": "E4: instalar frontend React",
+            "type": "shell",
+            "command": "npm install",
+            "options": {
+                "cwd": "${workspaceFolder}/frontend"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "E4: iniciar frontend React",
+            "type": "shell",
+            "command": "npm run dev",
+            "options": {
+                "cwd": "${workspaceFolder}/frontend"
+            },
             "problemMatcher": [],
             "isBackground": true
         }
