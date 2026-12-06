@@ -15,6 +15,7 @@ from django.contrib.auth.models import Group, User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import F, Q, Sum
 from django.db.models.functions import ExtractMonth
 from django.db.models.deletion import ProtectedError
@@ -821,6 +822,9 @@ def detalle_formulario(request, venta_id, detalle_id=None):
     )
     errores = {}
     if request.method == "POST":
+        anterior = (
+            DetalleBoleta.objects.filter(pk=detalle.pk).values("producto_id", "cantidad").first()
+        )
         detalle.producto_id = request.POST.get("producto") or None
         detalle.cantidad = request.POST.get("cantidad", "")
         detalle.precio_unitario = request.POST.get("precio_unitario", "")
@@ -835,9 +839,27 @@ def detalle_formulario(request, venta_id, detalle_id=None):
             if subtotal + otros_importes > Decimal("999999999999.99"):
                 errores["cantidad"] = ["El importe supera el máximo permitido para una venta."]
         if not errores:
-            detalle.save()
-            messages.success(request, "Detalle guardado con el precio histórico indicado.")
-            return redirect("core:venta_detalle", venta_id=venta.pk)
+            with transaction.atomic():
+                if anterior:
+                    Producto.objects.filter(pk=anterior["producto_id"]).update(
+                        stock=F("stock") + anterior["cantidad"]
+                    )
+                descontado = Producto.objects.filter(
+                    pk=detalle.producto_id, stock__gte=detalle.cantidad
+                ).update(stock=F("stock") - detalle.cantidad)
+                if descontado:
+                    detalle.save()
+                else:
+                    transaction.set_rollback(True)
+            if descontado:
+                messages.success(
+                    request, "Detalle guardado. El stock del producto se actualizó."
+                )
+                return redirect("core:venta_detalle", venta_id=venta.pk)
+            disponible = Producto.objects.get(pk=detalle.producto_id).stock
+            if anterior and anterior["producto_id"] == detalle.producto_id:
+                disponible += anterior["cantidad"]
+            errores["cantidad"] = [f"Stock insuficiente: hay {disponible} unidades disponibles."]
     return render(
         request,
         "core/e3/detalle_form.html",
@@ -857,8 +879,12 @@ def detalle_formulario(request, venta_id, detalle_id=None):
 def detalle_eliminar(request, venta_id, detalle_id):
     detalle = get_object_or_404(DetalleBoleta, pk=detalle_id, boleta_id=venta_id)
     if request.method == "POST":
-        detalle.delete()
-        messages.success(request, "Detalle eliminado.")
+        with transaction.atomic():
+            Producto.objects.filter(pk=detalle.producto_id).update(
+                stock=F("stock") + detalle.cantidad
+            )
+            detalle.delete()
+        messages.success(request, "Detalle eliminado. Las unidades volvieron al stock.")
         return redirect("core:venta_detalle", venta_id=venta_id)
     return render(
         request,
@@ -878,9 +904,15 @@ def detalle_eliminar(request, venta_id, detalle_id):
 def venta_eliminar(request, venta_id):
     venta = get_object_or_404(Boleta, pk=venta_id)
     if request.method == "POST":
-        venta.delete()
+        with transaction.atomic():
+            for detalle in DetalleBoleta.objects.filter(boleta=venta):
+                Producto.objects.filter(pk=detalle.producto_id).update(
+                    stock=F("stock") + detalle.cantidad
+                )
+            venta.delete()
         messages.success(
-            request, "Venta y detalles eliminados. El cliente y los productos se conservaron."
+            request,
+            "Venta y detalles eliminados. Las unidades volvieron al stock y el cliente se conservó.",
         )
         return redirect("core:gestion_ventas")
     return render(

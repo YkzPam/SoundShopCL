@@ -1,4 +1,4 @@
-"""Pruebas funcionales de E3 sobre la base SQLite de pruebas de Django."""
+"""Pruebas funcionales de E3 sobre la base MySQL de pruebas de Django."""
 
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -134,8 +134,8 @@ class Evaluacion3Tests(TestCase):
             "imagen": "",
         }
 
-    def test_sqlite_y_tablas_heredadas(self):
-        self.assertEqual(connection.vendor, "sqlite")
+    def test_mysql_y_tablas_heredadas(self):
+        self.assertEqual(connection.vendor, "mysql")
         tablas = connection.introspection.table_names()
         self.assertEqual(len([t for t in tablas if t.startswith("core_")]), 10)
         self.assertIn("auth_user", tablas)
@@ -1201,3 +1201,54 @@ class Evaluacion3Tests(TestCase):
         self.assertEqual(DetalleBoleta.objects.count(), antes)
         self.venta.refresh_from_db()
         self.assertEqual(self.venta.total, Decimal("210"))
+
+    def test_venta_descuenta_y_devuelve_stock(self):
+        venta = Boleta.objects.create(
+            numero=70, cliente=self.ana, sucursal=self.sucursal
+        )
+        linea = {"producto": self.guitarra.pk, "cantidad": "4", "precio_unitario": "100"}
+        self.client.post(reverse("core:detalle_nuevo", args=[venta.pk]), linea)
+        self.guitarra.refresh_from_db()
+        self.assertEqual(self.guitarra.stock, 6)
+        detalle = DetalleBoleta.objects.get(boleta=venta)
+        linea["cantidad"] = "1"
+        self.client.post(reverse("core:detalle_editar", args=[venta.pk, detalle.pk]), linea)
+        self.guitarra.refresh_from_db()
+        self.assertEqual(self.guitarra.stock, 9)
+        linea.update(producto=self.sin_venta.pk, cantidad="2")
+        self.client.post(reverse("core:detalle_editar", args=[venta.pk, detalle.pk]), linea)
+        self.guitarra.refresh_from_db()
+        self.sin_venta.refresh_from_db()
+        self.assertEqual(self.guitarra.stock, 10)
+        self.assertEqual(self.sin_venta.stock, 2)
+        self.client.post(reverse("core:detalle_eliminar", args=[venta.pk, detalle.pk]))
+        self.sin_venta.refresh_from_db()
+        self.assertEqual(self.sin_venta.stock, 4)
+        self.client.post(reverse("core:detalle_nuevo", args=[venta.pk]), linea)
+        self.client.post(reverse("core:venta_eliminar", args=[venta.pk]))
+        self.sin_venta.refresh_from_db()
+        self.assertEqual(self.sin_venta.stock, 4)
+
+    def test_venta_sin_stock_suficiente_no_se_guarda(self):
+        venta = Boleta.objects.create(
+            numero=71, cliente=self.ana, sucursal=self.sucursal
+        )
+        respuesta = self.client.post(
+            reverse("core:detalle_nuevo", args=[venta.pk]),
+            {"producto": self.sin_venta.pk, "cantidad": "5", "precio_unitario": "100"},
+        )
+        self.assertIn("cantidad", respuesta.context["errores"])
+        self.assertIn("hay 4 unidades", respuesta.context["errores"]["cantidad"][0])
+        self.assertFalse(DetalleBoleta.objects.filter(boleta=venta).exists())
+        self.sin_venta.refresh_from_db()
+        self.assertEqual(self.sin_venta.stock, 4)
+
+    def test_reporte_muestra_consulta_orm_y_sql(self):
+        respuesta = self.client.get(reverse("core:reportes"), {"reporte": 1})
+        self.assertIn('.filter(activo=True, stock__gt=0)', respuesta.context["consulta_orm"])
+        sql = respuesta.context["sql_generado"]
+        self.assertIn("WHERE", sql)
+        self.assertIn("ORDER BY", sql)
+        self.assertContains(respuesta, "SQL ejecutado en MySQL")
+        respuesta = self.client.get(reverse("core:reportes"), {"reporte": 5})
+        self.assertIn("COUNT", respuesta.context["sql_generado"])

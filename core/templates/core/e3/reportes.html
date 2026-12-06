@@ -147,5 +147,14 @@
         </div>
         {% include "core/e3/paginacion.html" %}
     {% endif %}
+    <details class="reporte-orm mt-3">
+        <summary>Ver la consulta ORM y el SQL que genera Django</summary>
+        <h3 class="h6 mt-3">Consulta con el ORM de Django</h3>
+        <pre><code>{{ consulta_orm }}</code></pre>
+        {% if sql_generado %}
+            <h3 class="h6">SQL ejecutado en MySQL</h3>
+            <pre><code>{{ sql_generado }}</code></pre>
+        {% endif %}
+    </details>
     <script>document.getElementById('reporte').addEventListener('change', function () { window.location.href = '?reporte=' + this.value; });</script>
 {% endblock %}

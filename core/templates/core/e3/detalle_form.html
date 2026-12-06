@@ -20,7 +20,7 @@
                 <option value="">Seleccionar producto</option>
                 {% for producto in productos %}
                     <option value="{{ producto.id }}"
-                            {% if detalle.producto_id|stringformat:'s' == producto.id|stringformat:'s' %}selected{% endif %}>{{ producto.codigo }} · {{ producto.nombre }} · Catálogo: ${{ producto.precio|pesos }}</option>
+                            {% if detalle.producto_id|stringformat:'s' == producto.id|stringformat:'s' %}selected{% endif %}>{{ producto.codigo }} · {{ producto.nombre }} · Catálogo: ${{ producto.precio|pesos }} · Stock: {{ producto.stock }}</option>
                 {% endfor %}
             </select>
             {% include "core/e3/error_campo.html" with mensajes=errores.producto campo="producto" %}

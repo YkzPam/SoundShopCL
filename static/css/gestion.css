@@ -1766,3 +1766,24 @@
         break-inside: avoid;
     }
 }
+
+.reporte-orm {
+    border: 1px solid var(--linea, #d5cfc5);
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    background: var(--superficie, #fff);
+}
+
+.reporte-orm summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.reporte-orm pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    padding: 0.75rem;
+    border-radius: 8px;
+    background: rgba(75, 46, 90, 0.07);
+    font-size: 0.85rem;
+}
