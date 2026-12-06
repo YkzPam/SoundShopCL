@@ -70,7 +70,7 @@ Cada detalle guarda `subtotal = cantidad × precio_unitario`. Al guardar o elimi
 
 Las migraciones `0011` y `0012` completan los campos y trasladan los registros anteriores. Las ventas de E2 conservan su día y reciben las 00:00 como hora local; sus subtotales y totales se calculan a partir de los detalles existentes. El RUT es opcional y único cuando se informa; los clientes anteriores permanecen sin RUT hasta que se complete desde el panel.
 
-El [diagrama de E3](docs/evaluacion-3/diagrama-base-datos.png) representa las diez tablas conservadas y sus campos actuales. También está disponible en [SVG](docs/evaluacion-3/diagrama-base-datos.svg) y como [editable de Excalidraw](docs/evaluacion-3/diagrama-base-datos.excalidraw). Los diagramas de `docs/evaluacion-2/` documentan la etapa anterior.
+El [diagrama de E3](docs/evaluacion-3/diagrama-base-datos.png) representa las diez tablas conservadas y sus campos actuales. También está disponible en [SVG](docs/evaluacion-3/diagrama-base-datos.svg) y como [editable de Excalidraw](docs/evaluacion-3/diagrama-base-datos.excalidraw).
 
 Los otros modelos heredados —marcas, proveedores, sucursales y compras a proveedores— se conservan como parte del proyecto anterior. El CRUD de E3 se concentra en las entidades del caso Tienda. Un producto, categoría o cliente utilizado en otros registros tiene protección de borrado; al eliminar una venta se eliminan sus detalles y se mantienen los productos y el cliente.
 
@@ -119,6 +119,6 @@ python manage.py test
 
 Las pruebas crean y eliminan la base temporal `test_soundshop` y no modifican los registros de la base `soundshop`. Verifican sesiones, rutas protegidas, CRUD, validaciones, persistencia y resultados conocidos de los veinte reportes. No reemplazan la demostración presencial ni la explicación del código.
 
-La rama `evaluacion-3` continúa el trabajo de `evaluacion-2`. La primera entrega se conserva en `evaluacion1` y la segunda en `evaluacion-2`; sus archivos e historiales no se sustituyen. Los materiales de `docs/evaluacion-2/`, los diagramas de flujo y los mockups anteriores permanecen como antecedentes de esas etapas. E2 utilizó SQLite y Django Admin como lo pedía esa etapa; desde E3 la base es MySQL y la instalación vigente es la descrita aquí.
+Esta rama contiene solo lo que pide la Evaluación 3. Los prototipos, mockups y documentos de E1 se conservan en la rama `evaluacion1`, y el diagrama y la guía de Django Admin de E2 en `evaluacion-2`.
 
 La entrega de E3 se debe identificar con la rama y el hash del commit que efectivamente esté publicado en GitHub. Descargar o ejecutar el proyecto local no equivale a publicarlo ni a enviarlo a la plataforma.
