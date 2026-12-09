@@ -53,33 +53,24 @@ def obtener_token(renovar=False):
         token_actual["access"] = None
         raise ErrorSucursal(401, "La otra tienda rechazó el usuario o la clave de integración.")
     if respuesta.status_code != 200:
-        raise ErrorSucursal(502, leer_detalle(respuesta))
+        raise ErrorSucursal(503, leer_detalle(respuesta))
     token_actual["access"] = respuesta.json()["access"]
     return token_actual["access"]
+
+
+def enviar(metodo, url, datos, parametros, token):
+    encabezados = {"Authorization": f"Bearer {token}"}
+    if metodo == "GET":
+        return requests.get(url, params=parametros, headers=encabezados, timeout=TIEMPO_ESPERA)
+    return requests.post(url, json=datos, headers=encabezados, timeout=TIEMPO_ESPERA)
 
 
 def solicitar(metodo, ruta, datos=None, parametros=None):
     url = f"{configuracion()['URL']}/{ruta}"
     try:
-        token = obtener_token()
-        respuesta = requests.request(
-            metodo,
-            url,
-            json=datos,
-            params=parametros,
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=TIEMPO_ESPERA,
-        )
+        respuesta = enviar(metodo, url, datos, parametros, obtener_token())
         if respuesta.status_code == 401:
-            token = obtener_token(renovar=True)
-            respuesta = requests.request(
-                metodo,
-                url,
-                json=datos,
-                params=parametros,
-                headers={"Authorization": f"Bearer {token}"},
-                timeout=TIEMPO_ESPERA,
-            )
+            respuesta = enviar(metodo, url, datos, parametros, obtener_token(renovar=True))
         if respuesta.status_code == 401:
             raise ErrorSucursal(401, "La otra tienda no aceptó el token de integración.")
         if respuesta.status_code == 403:
@@ -87,12 +78,14 @@ def solicitar(metodo, ruta, datos=None, parametros=None):
         if respuesta.status_code >= 400:
             raise ErrorSucursal(respuesta.status_code, leer_detalle(respuesta))
         return respuesta.json()
+    except requests.exceptions.JSONDecodeError as error:
+        raise ErrorSucursal(503, "La otra tienda entregó una respuesta que no es JSON válido.") from error
     except requests.RequestException as error:
         raise ErrorSucursal(
-            502, f"No fue posible conectar con {nombre_sucursal()} en {configuracion()['URL']}."
+            503, f"No fue posible conectar con {nombre_sucursal()} en {configuracion()['URL']}."
         ) from error
-    except (ValueError, KeyError) as error:
-        raise ErrorSucursal(502, "La otra tienda entregó una respuesta que no es JSON válido.") from error
+    except KeyError as error:
+        raise ErrorSucursal(503, "La otra tienda no entregó el token de acceso.") from error
 
 
 def consultar_disponibilidad(codigo=None, busqueda=None):

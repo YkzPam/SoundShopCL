@@ -256,11 +256,11 @@ class TraspasosPanelTests(TestCase):
         respuesta = self.client.post(f"/gestion/traspasos/{solicitud.pk}/despachar/")
         self.assertEqual(respuesta.status_code, 403)
 
-    @patch("core.sucursal_externa.requests.request")
+    @patch("core.sucursal_externa.requests.get")
     @patch("core.sucursal_externa.requests.post")
-    def test_consultar_stock_de_la_otra_tienda(self, post, request):
+    def test_consultar_stock_de_la_otra_tienda(self, post, get):
         post.return_value = respuesta_http(200, {"access": "abc", "refresh": "def"})
-        request.return_value = respuesta_http(
+        get.return_value = respuesta_http(
             200,
             {"sucursal": "Tienda A", "productos": [
                 {"codigo": "TA-01", "nombre": "Guitarra", "marca": "Fender", "precio": 300000, "stock": 4}
@@ -269,19 +269,18 @@ class TraspasosPanelTests(TestCase):
         respuesta = self.client.get("/gestion/traspasos/otra-tienda/")
         self.assertContains(respuesta, "Guitarra")
         self.assertContains(respuesta, "$300.000")
-        argumentos = request.call_args
-        self.assertEqual(argumentos.args[1], "http://tienda-a.test/api/v1/productos/disponibilidad/")
+        argumentos = get.call_args
+        self.assertEqual(argumentos.args[0], "http://tienda-a.test/api/v1/productos/disponibilidad/")
         self.assertEqual(argumentos.kwargs["headers"]["Authorization"], "Bearer abc")
 
-    @patch("core.sucursal_externa.requests.request")
+    @patch("core.sucursal_externa.requests.get")
     @patch("core.sucursal_externa.requests.post")
-    def test_solicitar_actualizar_y_recibir_traspaso(self, post, request):
-        post.return_value = respuesta_http(200, {"access": "abc", "refresh": "def"})
-        disponible = respuesta_http(
+    def test_solicitar_actualizar_y_recibir_traspaso(self, post, get):
+        get.return_value = respuesta_http(
             200, {"sucursal": "Tienda A", "codigo": "TA-01", "nombre": "Pulse X", "stock": 4}
         )
-        request.side_effect = [
-            disponible,
+        post.side_effect = [
+            respuesta_http(200, {"access": "abc", "refresh": "def"}),
             respuesta_http(201, {"id": 77, "estado": "pendiente", "producto": "Pulse X"}),
         ]
         self.client.post(
@@ -290,14 +289,14 @@ class TraspasosPanelTests(TestCase):
         )
         solicitud = SolicitudTraspaso.objects.get(tipo="enviada")
         self.assertEqual(solicitud.id_externo, 77)
-        self.assertEqual(request.call_args.kwargs["json"]["cantidad"], 2)
+        self.assertEqual(post.call_args.kwargs["json"]["cantidad"], 2)
 
-        request.side_effect = [respuesta_http(200, {"id": 77, "estado": "despachada"})]
+        get.return_value = respuesta_http(200, {"id": 77, "estado": "despachada"})
         self.client.post(f"/gestion/traspasos/{solicitud.pk}/actualizar/")
         solicitud.refresh_from_db()
         self.assertEqual(solicitud.estado, "despachada")
 
-        request.side_effect = [respuesta_http(201, {"id": 77, "estado": "recibida"})]
+        post.side_effect = [respuesta_http(201, {"id": 77, "estado": "recibida"})]
         self.client.post(f"/gestion/traspasos/{solicitud.pk}/recibir/")
         self.client.post(f"/gestion/traspasos/{solicitud.pk}/recibir/")
         solicitud.refresh_from_db()
@@ -305,18 +304,16 @@ class TraspasosPanelTests(TestCase):
         self.assertEqual(solicitud.estado, "recibida")
         self.assertTrue(solicitud.recepcion_notificada)
         self.assertEqual(self.producto.stock, 10)
-        self.assertEqual(request.call_args.args[1], "http://tienda-a.test/api/v1/confirmaciones-recepcion/")
-        self.assertEqual(request.call_args.kwargs["json"]["solicitud_id"], 77)
+        self.assertEqual(post.call_args.args[0], "http://tienda-a.test/api/v1/confirmaciones-recepcion/")
+        self.assertEqual(post.call_args.kwargs["json"]["solicitud_id"], 77)
 
-    @patch("core.sucursal_externa.requests.request")
     @patch("core.sucursal_externa.requests.post")
-    def test_aviso_de_recepcion_fallido_se_puede_reintentar(self, post, request):
-        post.return_value = respuesta_http(200, {"access": "abc"})
+    def test_aviso_de_recepcion_fallido_se_puede_reintentar(self, post):
         solicitud = SolicitudTraspaso.objects.create(
             tipo="enviada", sucursal="Tienda A", producto=self.producto, codigo="TA-01",
             nombre_producto="Pulse X", cantidad=2, estado="despachada", id_externo=5,
         )
-        request.side_effect = requests.ConnectionError("sin red")
+        post.side_effect = [respuesta_http(200, {"access": "abc"}), requests.ConnectionError("sin red")]
         respuesta = self.client.post(f"/gestion/traspasos/{solicitud.pk}/recibir/", follow=True)
         self.assertContains(respuesta, "No se pudo avisar la recepción")
         solicitud.refresh_from_db()
@@ -326,21 +323,21 @@ class TraspasosPanelTests(TestCase):
         self.assertEqual(self.producto.stock, 10)
         self.assertContains(self.client.get("/gestion/traspasos/"), "Avisar recepción")
 
-        request.side_effect = [respuesta_http(201, {"id": 5, "estado": "recibida"})]
+        post.side_effect = [respuesta_http(201, {"id": 5, "estado": "recibida"})]
         self.client.post(f"/gestion/traspasos/{solicitud.pk}/notificar/")
         solicitud.refresh_from_db()
         self.assertTrue(solicitud.recepcion_notificada)
         self.producto.refresh_from_db()
         self.assertEqual(self.producto.stock, 10)
 
-    @patch("core.sucursal_externa.requests.request")
+    @patch("core.sucursal_externa.requests.get")
     @patch("core.sucursal_externa.requests.post")
-    def test_venta_sin_stock_ofrece_la_otra_tienda(self, post, request):
+    def test_venta_sin_stock_ofrece_la_otra_tienda(self, post, get):
         post.return_value = respuesta_http(200, {"access": "abc"})
         cliente = Cliente.objects.create(nombre="Ana", correo="ana@example.test")
         sucursal = Sucursal.objects.create(nombre="Centro", direccion="Calle 1", comuna="Santiago")
         venta = Boleta.objects.create(numero=80, cliente=cliente, sucursal=sucursal)
-        request.return_value = respuesta_http(
+        get.return_value = respuesta_http(
             200, {"sucursal": "Tienda A", "codigo": "SS-0001", "nombre": "Pulse X", "stock": 4}
         )
         respuesta = self.client.post(
@@ -353,25 +350,25 @@ class TraspasosPanelTests(TestCase):
         self.assertContains(respuesta, "/gestion/traspasos/solicitar/?codigo=SS-0001")
         self.assertFalse(DetalleBoleta.objects.filter(boleta=venta).exists())
 
-        request.return_value = respuesta_http(404, {"detail": "No existe"})
+        get.return_value = respuesta_http(404, {"detail": "No existe"})
         respuesta = self.client.post(
             f"/gestion/ventas/{venta.pk}/productos/agregar/",
             {"producto": self.producto.pk, "cantidad": "20", "precio_unitario": "89990"},
         )
         self.assertContains(respuesta, "Tienda A tampoco tiene unidades disponibles")
 
-    @patch("core.sucursal_externa.requests.request")
+    @patch("core.sucursal_externa.requests.get")
     @patch("core.sucursal_externa.requests.post")
-    def test_token_vencido_se_renueva_una_vez(self, post, request):
+    def test_token_vencido_se_renueva_una_vez(self, post, get):
         post.return_value = respuesta_http(200, {"access": "nuevo"})
         sucursal_externa.token_actual["access"] = "vencido"
-        request.side_effect = [
+        get.side_effect = [
             respuesta_http(401, {"detail": "Token vencido"}),
             respuesta_http(200, {"sucursal": "Tienda A", "productos": []}),
         ]
         datos = sucursal_externa.consultar_disponibilidad()
         self.assertEqual(datos["productos"], [])
-        self.assertEqual(request.call_args.kwargs["headers"]["Authorization"], "Bearer nuevo")
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer nuevo")
 
     @patch("core.sucursal_externa.requests.post")
     def test_errores_de_la_otra_tienda_se_informan(self, post):
@@ -382,3 +379,21 @@ class TraspasosPanelTests(TestCase):
         post.return_value = respuesta_http(401, {"detail": "Credenciales"})
         respuesta = self.client.get("/gestion/traspasos/otra-tienda/")
         self.assertContains(respuesta, "rechazó el usuario o la clave")
+
+    @patch("core.sucursal_externa.requests.get")
+    @patch("core.sucursal_externa.requests.post")
+    def test_otra_tienda_sin_servicio_responde_503(self, post, get):
+        post.return_value = respuesta_http(200, {"access": "abc"})
+        get.side_effect = requests.ConnectionError("sin red")
+        with self.assertRaises(sucursal_externa.ErrorSucursal) as falla:
+            sucursal_externa.consultar_disponibilidad()
+        self.assertEqual(falla.exception.estado, 503)
+        self.assertIn("No fue posible conectar con Tienda A", falla.exception.detalle)
+
+        get.side_effect = None
+        get.return_value = respuesta_http(200, None)
+        get.return_value.json.side_effect = requests.exceptions.JSONDecodeError("Expecting value", "", 0)
+        with self.assertRaises(sucursal_externa.ErrorSucursal) as falla:
+            sucursal_externa.consultar_disponibilidad()
+        self.assertEqual(falla.exception.estado, 503)
+        self.assertIn("no es JSON válido", falla.exception.detalle)

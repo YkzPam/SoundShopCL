@@ -178,4 +178,4 @@ python manage.py makemigrations --check --dry-run
 python manage.py test
 ```
 
-Las 87 pruebas usan la base temporal `test_soundshop`: API v0 (login, 401, 403, 404, 400, CRUD), API v1 (permisos, validaciones, 409 y confirmación de recepción) y el flujo de traspasos con respuestas simuladas de la otra tienda. La demostración de la integración se realiza con los dos servidores reales.
+Las 88 pruebas usan la base temporal `test_soundshop`: API v0 (login, 401, 403, 404, 400, CRUD), API v1 (permisos, validaciones, 409 y confirmación de recepción) y el flujo de traspasos con respuestas simuladas de la otra tienda, incluido el 503 cuando la otra tienda no responde. La demostración de la integración se realiza con los dos servidores reales.
