@@ -47,7 +47,7 @@ python manage.py migrate
 python manage.py cargar_catalogo
 python manage.py createsuperuser
 python manage.py configurar_grupos
-python manage.py crear_cuenta_integracion tienda_a --nombre "Tienda A"
+python manage.py crear_cuenta_integracion tienda_a --nombre "Sinewave Music Pro"
 python manage.py runserver 0.0.0.0:8001
 ```
 
@@ -114,15 +114,15 @@ Las dos tiendas publican el mismo contrato ([docs/evaluacion-4/contrato-api-v1.m
 | Proveedor | POST | `/api/v1/solicitudes-traspaso/` | Registrar una solicitud de productos de la otra tienda (201 · 400 · 404 · 409). |
 | Proveedor | GET | `/api/v1/solicitudes-traspaso/<id>/` | Informar el estado de la solicitud (pendiente, despachada, rechazada o recibida). |
 | Proveedor | POST | `/api/v1/confirmaciones-recepcion/` | Registrar que la otra tienda recibió un traspaso despachado (201 · 200 · 400 · 404 · 409). |
-| Cliente | GET | `<Tienda A>/api/v1/productos/disponibilidad/` | Ver el stock de la otra tienda antes de pedir. |
-| Cliente | POST | `<Tienda A>/api/v1/solicitudes-traspaso/` | Pedir unidades a la otra tienda. |
-| Cliente | GET | `<Tienda A>/api/v1/solicitudes-traspaso/<id>/` | Seguir el estado de la solicitud enviada. |
-| Cliente | POST | `<Tienda A>/api/v1/confirmaciones-recepcion/` | Avisar a la otra tienda que llegaron las unidades. |
+| Cliente | GET | `<Sinewave>/api/v1/productos/disponibilidad/` | Ver el stock de la otra tienda antes de pedir. |
+| Cliente | POST | `<Sinewave>/api/v1/solicitudes-traspaso/` | Pedir unidades a la otra tienda. |
+| Cliente | GET | `<Sinewave>/api/v1/solicitudes-traspaso/<id>/` | Seguir el estado de la solicitud enviada. |
+| Cliente | POST | `<Sinewave>/api/v1/confirmaciones-recepcion/` | Avisar a la otra tienda que llegaron las unidades. |
 
 Datos de la tienda del compañero, antes de `runserver` (las IP son ejemplos de la red local):
 
 ```bat
-set SUCURSAL_EXTERNA_NOMBRE=Tienda A
+set SUCURSAL_EXTERNA_NOMBRE=Sinewave Music Pro
 set SUCURSAL_EXTERNA_URL=http://192.168.1.20:8000/api/v1
 set SUCURSAL_EXTERNA_USUARIO=soundshop
 set SUCURSAL_EXTERNA_CLAVE=clave-que-entregó-el-compañero
@@ -135,8 +135,8 @@ set SOUNDSHOP_HOSTS=192.168.1.10
 
 En **Gestión › Traspasos**:
 
-1. **Como cliente:** «Consultar stock de Tienda A» muestra la disponibilidad de la otra tienda. «Solicitar» envía el POST y guarda la solicitud con el número que devolvió la otra tienda. «Consultar estado» hace el GET de seguimiento; cuando la solicitud está despachada, «Confirmar recepción» suma las unidades al stock local una sola vez y avisa a la otra tienda con `POST /confirmaciones-recepcion/`. Si la otra tienda no responde, el stock igual se suma y aparece «Avisar recepción» para reintentar.
-2. **Como proveedor:** las solicitudes que llegan por la API aparecen como recibidas. El Administrador las despacha (descuenta el stock en una transacción y solo si alcanza) o las rechaza; la otra tienda ve el cambio al consultar el estado. Cuando ella confirma la recepción, la solicitud queda como «Recibida» con el aviso «Recepción confirmada por Tienda A».
+1. **Como cliente:** «Consultar stock de Sinewave Music Pro» muestra la disponibilidad de la otra tienda. «Solicitar» envía el POST y guarda la solicitud con el número que devolvió la otra tienda. «Consultar estado» hace el GET de seguimiento; cuando la solicitud está despachada, «Confirmar recepción» suma las unidades al stock local una sola vez y avisa a la otra tienda con `POST /confirmaciones-recepcion/`. Si la otra tienda no responde, el stock igual se suma y aparece «Avisar recepción» para reintentar.
+2. **Como proveedor:** las solicitudes que llegan por la API aparecen como recibidas. El Administrador las despacha (descuenta el stock en una transacción y solo si alcanza) o las rechaza; la otra tienda ve el cambio al consultar el estado. Cuando ella confirma la recepción, la solicitud queda como «Recibida» con el aviso «Recepción confirmada por Sinewave Music Pro».
 3. **En las ventas:** si al agregar un producto a una venta no hay stock suficiente, el formulario consulta la disponibilidad de ese código en la otra tienda, informa cuántas unidades tiene y ofrece «Solicitar traspaso».
 
 ### Seguridad

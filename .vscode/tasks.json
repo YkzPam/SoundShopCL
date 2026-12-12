@@ -65,7 +65,7 @@
             "problemMatcher": []
         },
         {
-            "label": "E4: crear cuenta de integración para Tienda A",
+            "label": "E4: crear cuenta de integración para Sinewave Music Pro",
             "type": "process",
             "command": "${workspaceFolder}/venv/Scripts/python.exe",
             "args": [
@@ -73,7 +73,7 @@
                 "crear_cuenta_integracion",
                 "tienda_a",
                 "--nombre",
-                "Tienda A"
+                "Sinewave Music Pro"
             ],
             "problemMatcher": []
         },

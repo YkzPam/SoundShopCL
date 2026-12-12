@@ -1,5 +1,5 @@
-Registro de peticiones reales a la API de SoundShop CL (Sistema B, puerto 8001)
-Fecha: 06-12-2026 20:43. Las claves y los tokens se ocultan.
+Registro de peticiones reales a la API de SoundShop CL (Sistema B) y a la API de Sinewave Music Pro (Sistema A)
+Fecha: 12-12-2026 14:39. Las claves y los tokens se ocultan.
 
 API INTERNA /api/v0/
 ==============================================================================
@@ -118,7 +118,7 @@ Respuesta: HTTP 403
 }
 
 ==============================================================================
-Disponibilidad por código con la cuenta de Tienda A
+Disponibilidad por código con la cuenta de Sinewave Music Pro (tienda_a)
 GET /api/v1/productos/disponibilidad/?codigo=SS-0002
 Authorization: Bearer <token>
 Respuesta: HTTP 200
@@ -129,7 +129,7 @@ Respuesta: HTTP 200
   "marca": "North Audio",
   "categoria": "Audífonos",
   "precio": 59990,
-  "stock": 10,
+  "stock": 9,
   "disponible": true
 }
 
@@ -166,11 +166,11 @@ Respuesta: HTTP 409
 {
   "detail": "La cantidad solicitada supera el stock disponible.",
   "codigo": "SS-0002",
-  "stock": 10
+  "stock": 9
 }
 
 ==============================================================================
-Estado de la solicitud N.° 2 de Tienda A
+Estado de la solicitud N.° 2 de Sinewave Music Pro
 GET /api/v1/solicitudes-traspaso/2/
 Authorization: Bearer <token>
 Respuesta: HTTP 200
@@ -178,13 +178,13 @@ Respuesta: HTTP 200
   "id": 2,
   "codigo": "SS-0002",
   "producto": "Studio M40",
-  "cantidad": 2,
+  "cantidad": 3,
   "estado": "recibida",
   "estado_texto": "Recibida",
-  "sucursal_solicitante": "Tienda A",
-  "observacion": "Recibidas 2 unidades.",
-  "fecha": "2026-12-06T16:33:30.337457-03:00",
-  "actualizada": "2026-12-06T20:42:31.651815-03:00"
+  "sucursal_solicitante": "Sinewave Music Pro",
+  "observacion": "Recepción confirmada en Sinewave Music Pro.",
+  "fecha": "2026-12-12T14:36:30.392513-03:00",
+  "actualizada": "2026-12-12T14:36:37.097825-03:00"
 }
 
 ==============================================================================
@@ -228,12 +228,198 @@ Respuesta: HTTP 200
   "id": 2,
   "codigo": "SS-0002",
   "producto": "Studio M40",
+  "cantidad": 3,
+  "estado": "recibida",
+  "estado_texto": "Recibida",
+  "sucursal_solicitante": "Sinewave Music Pro",
+  "observacion": "Recepción confirmada en Sinewave Music Pro.",
+  "fecha": "2026-12-12T14:36:30.392513-03:00",
+  "actualizada": "2026-12-12T14:36:37.097825-03:00"
+}
+
+FLUJO COMPLETO CON SOUNDSHOP COMO PROVEEDOR (cuenta tienda_a de Sinewave Music Pro)
+==============================================================================
+Sinewave crea una solicitud
+POST /api/v1/solicitudes-traspaso/
+Authorization: Bearer <token>
+Cuerpo: {"codigo": "SS-0003", "cantidad": 2, "observacion": "Reposición"}
+Respuesta: HTTP 201
+{
+  "id": 3,
+  "codigo": "SS-0003",
+  "producto": "Orbit One",
+  "cantidad": 2,
+  "estado": "pendiente",
+  "estado_texto": "Pendiente",
+  "sucursal_solicitante": "Sinewave Music Pro",
+  "observacion": "Reposición",
+  "fecha": "2026-12-12T14:39:31.908794-03:00",
+  "actualizada": "2026-12-12T14:39:31.908794-03:00"
+}
+
+==============================================================================
+Sinewave consulta el estado después del despacho en SoundShop
+GET /api/v1/solicitudes-traspaso/3/
+Authorization: Bearer <token>
+Respuesta: HTTP 200
+{
+  "id": 3,
+  "codigo": "SS-0003",
+  "producto": "Orbit One",
+  "cantidad": 2,
+  "estado": "despachada",
+  "estado_texto": "Despachada",
+  "sucursal_solicitante": "Sinewave Music Pro",
+  "observacion": "Reposición",
+  "fecha": "2026-12-12T14:39:31.908794-03:00",
+  "actualizada": "2026-12-12T14:39:32.594839-03:00"
+}
+
+==============================================================================
+Sinewave confirma la recepción
+POST /api/v1/confirmaciones-recepcion/
+Authorization: Bearer <token>
+Cuerpo: {"solicitud_id": 3, "observacion": "Recibidas 2 unidades."}
+Respuesta: HTTP 201
+{
+  "id": 3,
+  "codigo": "SS-0003",
+  "producto": "Orbit One",
   "cantidad": 2,
   "estado": "recibida",
   "estado_texto": "Recibida",
-  "sucursal_solicitante": "Tienda A",
+  "sucursal_solicitante": "Sinewave Music Pro",
   "observacion": "Recibidas 2 unidades.",
-  "fecha": "2026-12-06T16:33:30.337457-03:00",
-  "actualizada": "2026-12-06T20:42:31.651815-03:00"
+  "fecha": "2026-12-12T14:39:31.908794-03:00",
+  "actualizada": "2026-12-12T14:39:32.656510-03:00"
+}
+
+API DE SINEWAVE MUSIC PRO /api/v1/ (SoundShop como cliente, cuenta soundshop)
+==============================================================================
+Token de integración en Sinewave (los tokens se ocultan)
+POST /api/v1/auth/token/
+Sin cabecera Authorization
+Cuerpo: {"username": "soundshop", "password": "••••"}
+Respuesta: HTTP 200
+{
+  "refresh": "<oculto>",
+  "access": "<oculto>"
+}
+
+==============================================================================
+Disponibilidad de Sinewave por código
+GET /api/v1/productos/disponibilidad/?codigo=SW-002
+Authorization: Bearer <token>
+Respuesta: HTTP 200
+{
+  "sucursal": "Sinewave Music Pro",
+  "codigo": "SW-002",
+  "nombre": "Guitarra Acústica Yamaha F310",
+  "marca": "Yamaha",
+  "categoria": "Guitarras",
+  "precio": 180000.0,
+  "stock": 12,
+  "disponible": true
+}
+
+==============================================================================
+SoundShop crea una solicitud en Sinewave
+POST /api/v1/solicitudes-traspaso/
+Authorization: Bearer <token>
+Cuerpo: {"codigo": "SW-002", "cantidad": 2, "observacion": "Reposición"}
+Respuesta: HTTP 201
+{
+  "id": 2,
+  "codigo": "SW-002",
+  "producto": "Guitarra Acústica Yamaha F310",
+  "cantidad": 2,
+  "estado": "pendiente",
+  "estado_texto": "Pendiente",
+  "sucursal_solicitante": "SoundShop CL",
+  "observacion": "Reposición",
+  "fecha": "2026-12-12T14:39:33.920358-03:00",
+  "actualizada": "2026-12-12T14:39:33.920358-03:00"
+}
+
+==============================================================================
+SoundShop consulta el estado después del despacho en Sinewave
+GET /api/v1/solicitudes-traspaso/2/
+Authorization: Bearer <token>
+Respuesta: HTTP 200
+{
+  "id": 2,
+  "codigo": "SW-002",
+  "producto": "Guitarra Acústica Yamaha F310",
+  "cantidad": 2,
+  "estado": "despachada",
+  "estado_texto": "Despachada",
+  "sucursal_solicitante": "SoundShop CL",
+  "observacion": "Reposición",
+  "fecha": "2026-12-12T14:39:33.920358-03:00",
+  "actualizada": "2026-12-12T14:39:34.503076-03:00"
+}
+
+==============================================================================
+SoundShop confirma la recepción a Sinewave
+POST /api/v1/confirmaciones-recepcion/
+Authorization: Bearer <token>
+Cuerpo: {"solicitud_id": 2, "observacion": "Recibidas 2 unidades."}
+Respuesta: HTTP 201
+{
+  "id": 2,
+  "codigo": "SW-002",
+  "producto": "Guitarra Acústica Yamaha F310",
+  "cantidad": 2,
+  "estado": "recibida",
+  "estado_texto": "Recibida",
+  "sucursal_solicitante": "SoundShop CL",
+  "observacion": "Reposición",
+  "fecha": "2026-12-12T14:39:33.920358-03:00",
+  "actualizada": "2026-12-12T14:39:34.520624-03:00"
+}
+
+==============================================================================
+Disponibilidad en Sinewave del producto SS-0002 (venta sin stock)
+GET /api/v1/productos/disponibilidad/?codigo=SS-0002
+Authorization: Bearer <token>
+Respuesta: HTTP 200
+{
+  "sucursal": "Sinewave Music Pro",
+  "codigo": "SS-0002",
+  "nombre": "Studio M40",
+  "marca": "",
+  "categoria": "Audio Profesional",
+  "precio": 10000.0,
+  "stock": 3,
+  "disponible": true
+}
+
+==============================================================================
+Catálogo de Sinewave (primeros 2 de 24 productos)
+GET /api/v1/productos/disponibilidad/
+Authorization: Bearer <token>
+Respuesta: HTTP 200
+{
+  "sucursal": "Sinewave Music Pro",
+  "productos": [
+    {
+      "codigo": "SS-0002",
+      "nombre": "Studio M40",
+      "marca": "",
+      "categoria": "Audio Profesional",
+      "precio": 10000.0,
+      "stock": 3,
+      "disponible": true
+    },
+    {
+      "codigo": "SW-001",
+      "nombre": "Guitarra Eléctrica Fender Stratocaster",
+      "marca": "Fender",
+      "categoria": "Guitarras",
+      "precio": 850000.0,
+      "stock": 3,
+      "disponible": true
+    }
+  ]
 }
 

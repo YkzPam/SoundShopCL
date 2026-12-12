@@ -1,13 +1,13 @@
 # Contrato de integración /api/v1/ entre tiendas
 
-Acuerdo entre **SoundShop CL (Sistema B)** y **Tienda A (Sistema A)**. Las dos tiendas publican estos mismos servicios y cada una consume los de la otra. Todo el intercambio es JSON y, salvo el token, exige `Authorization: Bearer <access>`.
+Acuerdo entre **SoundShop CL (Sistema B)** y **Sinewave Music Pro (Sistema A)**. Las dos tiendas publican estos mismos servicios y cada una consume los de la otra. Todo el intercambio es JSON y, salvo el token, exige `Authorization: Bearer <access>`.
 
 ## Datos que se intercambian
 
 | Dato | Ejemplo | Detalle |
 | --- | --- | --- |
 | URL base | `http://192.168.1.10:8001/api/v1` | Cada tienda informa su IP y puerto. SoundShop usa el puerto 8001. |
-| Cuenta de integración | usuario `tienda_a` en SoundShop, usuario `soundshop` en Tienda A | Cada tienda crea en su sistema la cuenta para la otra y entrega la clave por un medio privado. |
+| Cuenta de integración | usuario `tienda_a` en SoundShop, usuario `soundshop` en Sinewave Music Pro | Cada tienda crea en su sistema la cuenta para la otra y entrega la clave por un medio privado. |
 | Código de producto | `SS-0003` | Identifica el producto en la tienda que lo publica. |
 | Estados | `pendiente`, `despachada`, `rechazada`, `recibida` | Los tres primeros los decide la tienda que recibe la solicitud; `recibida` lo marca la confirmación de recepción de quien pidió. |
 
@@ -70,7 +70,7 @@ Código inexistente o producto desactivado: `404 {"detail": "..."}`.
   "cantidad": 2,
   "estado": "pendiente",
   "estado_texto": "Pendiente",
-  "sucursal_solicitante": "Tienda A",
+  "sucursal_solicitante": "Sinewave Music Pro",
   "observacion": "Reposición por stock bajo",
   "fecha": "2026-12-06T15:54:10-03:00",
   "actualizada": "2026-12-06T15:54:10-03:00"
