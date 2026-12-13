@@ -17,7 +17,7 @@ staticfiles/
 .DS_Store
 Thumbs.db
 
-# Dependencias de Tailwind
+# Dependencias de Node (React)
 node_modules/
 npm-debug.log*
 
